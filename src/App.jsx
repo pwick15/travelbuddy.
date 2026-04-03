@@ -21,18 +21,25 @@ export default function App() {
   const [showModal, setShowModal] = useState(false);
   const [connections, setConnections] = useState(initialData);
 
-  const handleAddConnection = (newPerson) => {
-    // Generate a quick mock lat/lng based on the origin string
-    // In a real app, this would call a geocoding API (e.g. Google Maps Geocoding)
-    const normalizedOrigin = newPerson.origin.toLowerCase().split(',')[0].trim();
-    let coords = MOCK_GEOCODE_DB[normalizedOrigin];
+  const handleAddConnection = async (newPerson) => {
+    let coords = MOCK_GEOCODE_DB[newPerson.origin.toLowerCase().split(',')[0].trim()];
 
-    // Fallback to a random coordinate near Europe if not found (for demonstration)
     if (!coords) {
-      coords = {
-        lat: 48 + (Math.random() * 10 - 5),
-        lng: 14 + (Math.random() * 10 - 5)
-      };
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(newPerson.origin)}`, {
+          headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
+        });
+        const data = await res.json();
+        if (data && data.length > 0) {
+          coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+        }
+      } catch (e) {
+        console.error("Geocoding API failed", e);
+      }
+    }
+
+    if (!coords) {
+      coords = { lat: 0, lng: 0 };
     }
 
     const newConnection = {
@@ -42,11 +49,8 @@ export default function App() {
       id: Date.now()
     };
 
-    // Update state
-    setConnections([...connections, newConnection]);
+    setConnections(prev => [...prev, newConnection]);
     setShowModal(false);
-
-    // Note: To persist this to connections.json in the future, we would send it to a backend API here.
   };
 
   return (

@@ -62,12 +62,12 @@ async function syncConnections() {
     let newEntriesCount = 0;
 
     // Discord returns messages from newest to oldest. We want to process oldest to newest to preserve chronological order.
-    messages.reverse().forEach(msg => {
+    for (const msg of messages.reverse()) {
         // Ignore if we already processed it
-        if (existingMessageIds.has(msg.id)) return;
+        if (existingMessageIds.has(msg.id)) continue;
 
         // Ignore empty or bot messages
-        if (!msg.content || msg.author.bot) return;
+        if (!msg.content || msg.author.bot) continue;
 
         // Expected format: Name | Age | Location  OR  Name | Location
         const parts = msg.content.split('|').map(s => s.trim());
@@ -83,17 +83,29 @@ async function syncConnections() {
             origin = parts[1];
         } else {
             // Unrecognized format
-            return;
+            continue;
         }
 
         const normalizedOrigin = origin.toLowerCase().split(',')[0].trim();
         let coords = MOCK_GEOCODE_DB[normalizedOrigin];
 
         if (!coords) {
-            coords = {
-                lat: 48 + (Math.random() * 10 - 5),
-                lng: 14 + (Math.random() * 10 - 5)
-            };
+            try {
+                await new Promise(r => setTimeout(r, 1000)); // Respect nominatim rate limit of 1 req/sec
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(origin)}`, {
+                    headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
+                });
+                const data = await res.json();
+                if (data && data.length > 0) {
+                    coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+                }
+            } catch (e) {
+                console.error("Geocoding failed for", origin);
+            }
+        }
+
+        if (!coords) {
+            coords = { lat: 0, lng: 0 };
         }
 
         const newConnection = {
@@ -108,7 +120,7 @@ async function syncConnections() {
 
         existingConnections.push(newConnection);
         newEntriesCount++;
-    });
+    }
 
     if (newEntriesCount > 0) {
         fs.writeFileSync(CONNECTIONS_FILE, JSON.stringify(existingConnections, null, 2));

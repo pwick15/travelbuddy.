@@ -16,7 +16,7 @@ export default function GlobeView({ data }) {
     useEffect(() => {
         if (globeEl.current) {
             // Setup initial position and rotation
-            globeEl.current.controls().autoRotate = true;
+            globeEl.current.controls().autoRotate = false;
             globeEl.current.controls().autoRotateSpeed = 0.5;
             globeEl.current.pointOfView({ altitude: 2.2 });
         }
