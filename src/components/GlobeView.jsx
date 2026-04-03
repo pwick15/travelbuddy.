@@ -65,19 +65,24 @@ export default function GlobeView({ data }) {
                     const metaLine = [d.contact, d.career, d.otherInfo].filter(Boolean).join(' • ');
 
                     el.innerHTML = `
-            <div class="marker-dot"></div>
-            <div class="marker-label">
-              <div class="marker-label-content">
-                <img class="marker-avatar" src="${d.avatar || `https://ui-avatars.com/api/?name=${d.name}&background=random&color=fff&rounded=true`}" alt="${d.name}" />
-                <div class="marker-text">
-                  <div class="marker-label-name">${d.name} ${d.age ? `(${d.age})` : ''}</div>
-                  <div class="marker-label-origin">${d.origin}</div>
-                  ${metaLine ? `<div class="marker-label-meta">${metaLine}</div>` : ''}
+            <div class="marker-content-wrapper">
+              <div class="marker-dot"></div>
+              <div class="marker-label">
+                <div class="marker-label-content">
+                  <img class="marker-avatar" src="${d.avatar || `https://ui-avatars.com/api/?name=${d.name}&background=random&color=fff&rounded=true`}" alt="${d.name}" />
+                  <div class="marker-text">
+                    <div class="marker-label-name">${d.name} ${d.age ? `(${d.age})` : ''}</div>
+                    <div class="marker-label-origin">${d.origin}</div>
+                    ${metaLine ? `<div class="marker-label-meta">${metaLine}</div>` : ''}
+                  </div>
                 </div>
               </div>
             </div>
           `;
                     el.style.width = '180px';
+                    el.style.display = 'flex';
+                    el.style.flexDirection = 'column';
+                    el.style.alignItems = 'center';
                     el.style.textAlign = 'left';
                     el.style['pointer-events'] = 'auto';
                     el.style.cursor = 'pointer';

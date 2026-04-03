@@ -134,18 +134,24 @@
 
 /* HTML Marker for Globe */
 .marker {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.marker:hover {
+    z-index: 100;
+}
+
+.marker-content-wrapper {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    pointer-events: auto;
-    cursor: pointer;
-    transition: transform 0.2s;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.marker:hover {
-    transform: scale(1.1);
-    z-index: 100;
+.marker:hover .marker-content-wrapper {
+    transform: scale(1.15);
 }
 
 .marker-dot {
