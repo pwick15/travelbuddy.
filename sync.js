@@ -58,26 +58,24 @@ async function syncConnections() {
         // file doesn't exist or is empty
     }
 
-    const existingMessageIds = new Set(existingConnections.map(c => c.discordMsgId).filter(Boolean));
-    let newEntriesCount = 0;
+    // Preserve any manually added connections from the website UI (they lack discordMsgId)
+    const manualConnections = existingConnections.filter(c => !c.discordMsgId);
+    // Keep old discord connections just to cache their geocoding coordinates
+    const oldDiscordMap = new Map(existingConnections.filter(c => c.discordMsgId).map(c => [c.discordMsgId, c]));
 
-    // Discord returns messages from newest to oldest. We want to process oldest to newest to preserve chronological order.
+    let newDiscordConnections = [];
+    let apiHits = 0;
+    let editsCount = 0;
+
+    // Discord returns messages from newest to oldest. Process oldest to newest.
     for (const msg of messages.reverse()) {
-        // Ignore if we already processed it
-        if (existingMessageIds.has(msg.id)) continue;
-
-        // Ignore empty or bot messages
         if (!msg.content || msg.author.bot) continue;
 
         // Expected format: Name | Age | Location | Contact | Career | Other Info
         const parts = msg.content.split('|').map(s => s.trim());
 
         let name = parts[0];
-        let age = '';
-        let origin = '';
-        let contact = '';
-        let career = '';
-        let otherInfo = '';
+        let age = ''; let origin = ''; let contact = ''; let career = ''; let otherInfo = '';
 
         if (parts.length >= 2) {
             if (parts.length === 2) {
@@ -94,50 +92,49 @@ async function syncConnections() {
         }
 
         const normalizedOrigin = origin.toLowerCase().split(',')[0].trim();
-        let coords = MOCK_GEOCODE_DB[normalizedOrigin];
+        let coords = null;
 
-        if (!coords) {
-            try {
-                await new Promise(r => setTimeout(r, 1000)); // Respect nominatim rate limit of 1 req/sec
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(origin)}`, {
-                    headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
-                });
-                const data = await res.json();
-                if (data && data.length > 0) {
-                    coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+        const oldEntry = oldDiscordMap.get(msg.id);
+        // If we've seen this message before and the location hasn't changed, reuse the coordinates to save an API request
+        if (oldEntry && oldEntry.origin.toLowerCase().trim() === origin.toLowerCase()) {
+            coords = { lat: oldEntry.lat, lng: oldEntry.lng };
+
+            // Track stat if things like name or contact were edited
+            if (oldEntry.name !== name || oldEntry.contact !== contact || oldEntry.career !== career) editsCount++;
+        } else {
+            // Needs geocoding
+            coords = MOCK_GEOCODE_DB[normalizedOrigin];
+            if (!coords) {
+                try {
+                    await new Promise(r => setTimeout(r, 1000)); // Respect nominatim rate limit of 1 req/sec
+                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(origin)}`, {
+                        headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
+                    });
+                    const data = await res.json();
+                    if (data && data.length > 0) {
+                        coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+                    }
+                } catch (e) {
+                    console.error("Geocoding failed for", origin);
                 }
-            } catch (e) {
-                console.error("Geocoding failed for", origin);
             }
+            apiHits++;
         }
 
-        if (!coords) {
-            coords = { lat: 0, lng: 0 };
-        }
+        if (!coords) coords = { lat: 0, lng: 0 };
 
-        const newConnection = {
-            id: Date.now() + Math.floor(Math.random() * 1000), // Random ID
+        newDiscordConnections.push({
+            id: oldEntry ? oldEntry.id : Date.now() + Math.floor(Math.random() * 1000),
             discordMsgId: msg.id,
-            name,
-            age,
-            origin,
-            contact,
-            career,
-            otherInfo,
+            name, age, origin, contact, career, otherInfo,
             lat: coords.lat,
             lng: coords.lng
-        };
-
-        existingConnections.push(newConnection);
-        newEntriesCount++;
+        });
     }
 
-    if (newEntriesCount > 0) {
-        fs.writeFileSync(CONNECTIONS_FILE, JSON.stringify(existingConnections, null, 2));
-        console.log(`✅ Successfully synced ${newEntriesCount} new connections from Discord!`);
-    } else {
-        console.log(`👍 No new messages found on Discord. Up to date!`);
-    }
+    const finalConnections = [...manualConnections, ...newDiscordConnections];
+    fs.writeFileSync(CONNECTIONS_FILE, JSON.stringify(finalConnections, null, 2));
+    console.log(`✅ Sync complete: ${finalConnections.length} total connections. Resolves done: ${apiHits}. Profiles edited: ${editsCount}.`);
 }
 
 syncConnections().catch(console.error);
