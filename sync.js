@@ -69,20 +69,27 @@ async function syncConnections() {
         // Ignore empty or bot messages
         if (!msg.content || msg.author.bot) continue;
 
-        // Expected format: Name | Age | Location  OR  Name | Location
+        // Expected format: Name | Age | Location | Contact | Career | Other Info
         const parts = msg.content.split('|').map(s => s.trim());
 
         let name = parts[0];
         let age = '';
         let origin = '';
+        let contact = '';
+        let career = '';
+        let otherInfo = '';
 
-        if (parts.length >= 3) {
-            age = parts[1];
-            origin = parts.slice(2).join(', ');
-        } else if (parts.length === 2) {
-            origin = parts[1];
+        if (parts.length >= 2) {
+            if (parts.length === 2) {
+                origin = parts[1]; // Name | Location
+            } else {
+                age = parts[1];
+                origin = parts[2];
+                if (parts[3]) contact = parts[3];
+                if (parts[4]) career = parts[4];
+                if (parts[5]) otherInfo = parts[5];
+            }
         } else {
-            // Unrecognized format
             continue;
         }
 
@@ -114,6 +121,9 @@ async function syncConnections() {
             name,
             age,
             origin,
+            contact,
+            career,
+            otherInfo,
             lat: coords.lat,
             lng: coords.lng
         };
