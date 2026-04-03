@@ -1,0 +1,121 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
+const CHANNEL_ID = process.env.DISCORD_CHANNEL_ID;
+const CONNECTIONS_FILE = path.join(__dirname, 'src', 'data', 'connections.json');
+
+// Geocoder mock logic identical to frontend
+const MOCK_GEOCODE_DB = {
+    'london': { lat: 51.5074, lng: -0.1278 },
+    'paris': { lat: 48.8566, lng: 2.3522 },
+    'tokyo': { lat: 35.6762, lng: 139.6503 },
+    'sydney': { lat: -33.8688, lng: 151.2093 },
+    'new york': { lat: 40.7128, lng: -74.0060 },
+    'berlin': { lat: 52.5200, lng: 13.4050 },
+    'toronto': { lat: 43.6532, lng: -79.3832 },
+    'cape town': { lat: -33.9249, lng: 18.4241 },
+};
+
+async function fetchDiscordMessages() {
+    if (!BOT_TOKEN || !CHANNEL_ID) {
+        console.error("Missing DISCORD_BOT_TOKEN or DISCORD_CHANNEL_ID in .env!");
+        process.exit(1);
+    }
+
+    console.log(`📡 Fetching messages from Discord channel ${CHANNEL_ID}...`);
+    const response = await fetch(`https://discord.com/api/v10/channels/${CHANNEL_ID}/messages`, {
+        headers: {
+            Authorization: `Bot ${BOT_TOKEN}`
+        }
+    });
+
+    if (!response.ok) {
+        console.error(`Discord API Error: ${response.status} ${response.statusText}`);
+        const errorBody = await response.text();
+        console.error(errorBody);
+        process.exit(1);
+    }
+
+    const messages = await response.json();
+    return messages;
+}
+
+async function syncConnections() {
+    const messages = await fetchDiscordMessages();
+
+    let existingConnections = [];
+    try {
+        const data = fs.readFileSync(CONNECTIONS_FILE, 'utf8');
+        if (data) existingConnections = JSON.parse(data);
+    } catch (e) {
+        // file doesn't exist or is empty
+    }
+
+    const existingMessageIds = new Set(existingConnections.map(c => c.discordMsgId).filter(Boolean));
+    let newEntriesCount = 0;
+
+    // Discord returns messages from newest to oldest. We want to process oldest to newest to preserve chronological order.
+    messages.reverse().forEach(msg => {
+        // Ignore if we already processed it
+        if (existingMessageIds.has(msg.id)) return;
+
+        // Ignore empty or bot messages
+        if (!msg.content || msg.author.bot) return;
+
+        // Expected format: Name | Age | Location  OR  Name | Location
+        const parts = msg.content.split('|').map(s => s.trim());
+
+        let name = parts[0];
+        let age = '';
+        let origin = '';
+
+        if (parts.length >= 3) {
+            age = parts[1];
+            origin = parts.slice(2).join(', ');
+        } else if (parts.length === 2) {
+            origin = parts[1];
+        } else {
+            // Unrecognized format
+            return;
+        }
+
+        const normalizedOrigin = origin.toLowerCase().split(',')[0].trim();
+        let coords = MOCK_GEOCODE_DB[normalizedOrigin];
+
+        if (!coords) {
+            coords = {
+                lat: 48 + (Math.random() * 10 - 5),
+                lng: 14 + (Math.random() * 10 - 5)
+            };
+        }
+
+        const newConnection = {
+            id: Date.now() + Math.floor(Math.random() * 1000), // Random ID
+            discordMsgId: msg.id,
+            name,
+            age,
+            origin,
+            lat: coords.lat,
+            lng: coords.lng
+        };
+
+        existingConnections.push(newConnection);
+        newEntriesCount++;
+    });
+
+    if (newEntriesCount > 0) {
+        fs.writeFileSync(CONNECTIONS_FILE, JSON.stringify(existingConnections, null, 2));
+        console.log(`✅ Successfully synced ${newEntriesCount} new connections from Discord!`);
+    } else {
+        console.log(`👍 No new messages found on Discord. Up to date!`);
+    }
+}
+
+syncConnections().catch(console.error);
