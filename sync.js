@@ -67,9 +67,17 @@ async function extractWithAI(text) {
             messages: [
                 {
                     role: "system",
-                    content: `Extract personal connection details from the following message. Return ONLY as JSON with keys: 
-                    name, age, career, origin (where they are from), residence (where they live now), hobbies, socials (contact info/IG), otherInfo (miscellaneous).
-                    Any unknown field should be an empty string. Keep it concise.`
+                    content: `Extract personal connection details from the message. Return ONLY as JSON with keys: 
+                    name, age, career, origin (where from), residence (lives now), hobbies, socials, otherInfo,
+                    coreMemory (the vibe/interaction context),
+                    superpower (their unique skill or how they can help - infer from career/story),
+                    currentChallenge (what they are working through/need help with),
+                    learnt (specific lesson or insight you got from them),
+                    tripContext (the trip or life chapter this belongs to).
+                    
+                    BE INFERENTIAL: If they are a "React pro", their superpower is "React Development". 
+                    If they "taught me about tea", learnt is "Tea culture/ceremony".
+                    Unknown fields should be empty strings. Keep values concise.`
                 },
                 { role: "user", content: text }
             ],

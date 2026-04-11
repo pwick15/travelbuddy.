@@ -108,16 +108,53 @@ export default function GlobeView({ data = [], visitedPlaces = [], viewMode = 'c
           const el = document.createElement('div');
           el.className = 'marker';
 
-          const locationLine = [
-            d.residence ? `📍 Lives in ${d.residence}` : '',
-            d.origin ? `🏠 From ${d.origin}` : ''
-          ].filter(Boolean).join('<br/>');
+          const expandedContent = [
+            d.residence || d.origin ? `
+              <div class="marker-detail-item">
+                <span class="marker-detail-icon">📍</span>
+                <div class="marker-text">
+                   <span class="marker-detail-label">Location</span>
+                   <span class="marker-detail-text">${[d.residence ? `Lives in ${d.residence}` : '', d.origin ? `From ${d.origin}` : ''].filter(Boolean).join(' • ')}</span>
+                </div>
+              </div>` : '',
+            
+            d.career || d.socials || d.hobbies ? `
+              <div class="marker-detail-item">
+                <span class="marker-detail-icon">👤</span>
+                <div class="marker-text">
+                   <span class="marker-detail-label">Background</span>
+                   <span class="marker-detail-text">${[d.career, d.socials, d.hobbies].filter(Boolean).join(' • ')}</span>
+                </div>
+              </div>` : '',
 
-          const detailLines = [
-            d.career ? `<div class="marker-label-meta">💼 ${d.career}</div>` : '',
-            d.socials ? `<div class="marker-label-meta">📱 ${d.socials}</div>` : '',
-            d.hobbies ? `<div class="marker-label-meta">❤️ ${d.hobbies}</div>` : '',
-            d.otherInfo ? `<div class="marker-label-meta">ℹ️ ${d.otherInfo}</div>` : ''
+            d.superpower ? `
+              <div class="marker-detail-item">
+                <span class="marker-detail-icon">⚡</span>
+                <div class="marker-text">
+                   <span class="marker-detail-label">Superpower</span>
+                   <span class="marker-detail-text">${d.superpower}</span>
+                </div>
+              </div>` : '',
+
+            d.currentChallenge ? `
+              <div class="marker-detail-item">
+                <span class="marker-detail-icon">🚧</span>
+                <div class="marker-text">
+                   <span class="marker-detail-label">Challenge</span>
+                   <span class="marker-detail-text">${d.currentChallenge}</span>
+                </div>
+              </div>` : '',
+
+            d.learnt ? `
+              <div class="marker-detail-item">
+                <span class="marker-detail-icon">🎓</span>
+                <div class="marker-text">
+                   <span class="marker-detail-label">Lesson learnt</span>
+                   <span class="marker-detail-text">${d.learnt}</span>
+                </div>
+              </div>` : '',
+
+            d.coreMemory ? `<div class="marker-quote">"${d.coreMemory}"</div>` : ''
           ].filter(Boolean).join('');
 
           el.innerHTML = `
@@ -128,14 +165,16 @@ export default function GlobeView({ data = [], visitedPlaces = [], viewMode = 'c
                   <img class="marker-avatar" src="${d.avatar || `https://ui-avatars.com/api/?name=${d.name}&background=random&color=fff&rounded=true`}" alt="${d.name}" />
                   <div class="marker-text">
                     <div class="marker-label-name">${d.name} ${d.age ? `(${d.age})` : ''}</div>
-                    <div class="marker-label-origin" style="margin-bottom: 4px;">${locationLine}</div>
-                    ${detailLines}
+                    ${d.tripContext ? `<div class="marker-label-tag">${d.tripContext}</div>` : ''}
+                    
+                    <div class="marker-label-expanded">
+                        ${expandedContent}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           `;
-          el.style.width = '200px';
           el.style.display = 'flex';
           el.style.flexDirection = 'column';
           el.style.alignItems = 'center';
