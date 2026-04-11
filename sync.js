@@ -2,6 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import OpenAI from 'openai';
+
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -9,7 +11,10 @@ const __dirname = path.dirname(__filename);
 
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
 const CHANNEL_ID = process.env.DISCORD_CHANNEL_ID;
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const CONNECTIONS_FILE = path.join(__dirname, 'src', 'data', 'connections.json');
+
+const openai = OPENAI_API_KEY ? new OpenAI({ apiKey: OPENAI_API_KEY }) : null;
 
 // Geocoder mock logic identical to frontend
 const MOCK_GEOCODE_DB = {
@@ -47,6 +52,67 @@ async function fetchDiscordMessages() {
     return messages;
 }
 
+/**
+ * Extract connection info from casual text using OpenAI
+ */
+async function extractWithAI(text) {
+    if (!openai) {
+        console.warn("⚠️ OpenAI API key missing, skipping AI extraction.");
+        return null;
+    }
+
+    try {
+        const response = await openai.chat.completions.create({
+            model: "gpt-4o-mini",
+            messages: [
+                {
+                    role: "system",
+                    content: `Extract personal connection details from the following message. Return ONLY as JSON with keys: 
+                    name, age, career, origin (where they are from), residence (where they live now), hobbies, socials (contact info/IG), otherInfo (miscellaneous).
+                    Any unknown field should be an empty string. Keep it concise.`
+                },
+                { role: "user", content: text }
+            ],
+            response_format: { type: "json_object" }
+        });
+
+        return JSON.parse(response.choices[0].message.content);
+    } catch (error) {
+        console.error("AI Extraction failed:", error.message);
+        return null;
+    }
+}
+
+/**
+ * Fallback parser for pipe-separated format
+ */
+function parsePipeFormat(text) {
+    const parts = text.split('|').map(s => s.trim());
+    if (parts.length < 2) return null;
+
+    let connection = {
+        name: parts[0],
+        age: '',
+        career: '',
+        origin: '',
+        residence: '',
+        hobbies: '',
+        socials: '',
+        otherInfo: ''
+    };
+
+    if (parts.length === 2) {
+        connection.residence = parts[1]; // Name | Location
+    } else {
+        connection.age = parts[1];
+        connection.residence = parts[2]; // Pipe format historically used location 3 for current residence/marker
+        if (parts[3]) connection.socials = parts[3];
+        if (parts[4]) connection.career = parts[4];
+        if (parts[5]) connection.otherInfo = parts[5];
+    }
+    return connection;
+}
+
 async function syncConnections() {
     const messages = await fetchDiscordMessages();
 
@@ -58,9 +124,7 @@ async function syncConnections() {
         // file doesn't exist or is empty
     }
 
-    // Preserve any manually added connections from the website UI (they lack discordMsgId)
     const manualConnections = existingConnections.filter(c => !c.discordMsgId);
-    // Keep old discord connections just to cache their geocoding coordinates
     const oldDiscordMap = new Map(existingConnections.filter(c => c.discordMsgId).map(c => [c.discordMsgId, c]));
 
     let newDiscordConnections = [];
@@ -68,46 +132,65 @@ async function syncConnections() {
     let editsCount = 0;
 
     // Discord returns messages from newest to oldest. Process oldest to newest.
+    console.log(`💬 Processing ${messages.length} messages...`);
     for (const msg of messages.reverse()) {
-        if (!msg.content || msg.author.bot) continue;
-
-        // Expected format: Name | Age | Location | Contact | Career | Other Info
-        const parts = msg.content.split('|').map(s => s.trim());
-
-        let name = parts[0];
-        let age = ''; let origin = ''; let contact = ''; let career = ''; let otherInfo = '';
-
-        if (parts.length >= 2) {
-            if (parts.length === 2) {
-                origin = parts[1]; // Name | Location
-            } else {
-                age = parts[1];
-                origin = parts[2];
-                if (parts[3]) contact = parts[3];
-                if (parts[4]) career = parts[4];
-                if (parts[5]) otherInfo = parts[5];
-            }
-        } else {
+        if (!msg.content || msg.author.bot) {
+            console.log(`⏭️ Skipping bot or empty message: ${msg.id}`);
             continue;
         }
 
-        const normalizedOrigin = origin.toLowerCase().split(',')[0].trim();
+        console.log(`\n--- Processing Message ${msg.id} ---`);
+        console.log(`Content: "${msg.content}"`);
+
+        let extracted = null;
+        
+        // Try Pipe format first as it's explicit
+        if (msg.content.includes('|')) {
+            console.log(`🔍 Try pipe format...`);
+            extracted = parsePipeFormat(msg.content);
+        }
+
+        // If not pipe or pipe failed, try AI
+        if (!extracted && openai) {
+            console.log(`🤖 Using AI to extract...`);
+            extracted = await extractWithAI(msg.content);
+        }
+
+        if (!extracted) {
+            console.log(`⚠️ Failed to extract data from: "${msg.content}"`);
+            // Last resort: simple name-only extraction if it's just one word
+            if (!msg.content.includes(' ')) {
+                extracted = { name: msg.content, age: '', career: '', origin: '', residence: '', hobbies: '', socials: '', otherInfo: '' };
+                console.log(`📝 Fallback to name-only: ${extracted.name}`);
+            } else {
+                continue;
+            }
+        }
+
+        console.log(`✅ Extracted: ${extracted.name} | Res: ${extracted.residence} | Origin: ${extracted.origin}`);
+
+        const locationForMarker = extracted.residence || extracted.origin;
+        if (!locationForMarker) {
+            console.log(`❌ No location for marker found. Skipping.`);
+            // No location info, can't map it
+            continue;
+        }
+
+        const normalizedLoc = locationForMarker.toLowerCase().split(',')[0].trim();
         let coords = null;
 
         const oldEntry = oldDiscordMap.get(msg.id);
-        // If we've seen this message before and the location hasn't changed, reuse the coordinates to save an API request
-        if (oldEntry && oldEntry.origin.toLowerCase().trim() === origin.toLowerCase()) {
+        // If we've seen this message before and the location hasn't changed, reuse the coordinates
+        if (oldEntry && oldEntry.residence === extracted.residence && oldEntry.origin === extracted.origin) {
             coords = { lat: oldEntry.lat, lng: oldEntry.lng };
-
-            // Track stat if things like name or contact were edited
-            if (oldEntry.name !== name || oldEntry.contact !== contact || oldEntry.career !== career) editsCount++;
+            if (oldEntry.name !== extracted.name || oldEntry.career !== extracted.career) editsCount++;
         } else {
             // Needs geocoding
-            coords = MOCK_GEOCODE_DB[normalizedOrigin];
+            coords = MOCK_GEOCODE_DB[normalizedLoc];
             if (!coords) {
                 try {
-                    await new Promise(r => setTimeout(r, 1000)); // Respect nominatim rate limit of 1 req/sec
-                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(origin)}`, {
+                    await new Promise(r => setTimeout(r, 1000)); // Respect nominatim rate limit
+                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationForMarker)}`, {
                         headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
                     });
                     const data = await res.json();
@@ -115,7 +198,7 @@ async function syncConnections() {
                         coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
                     }
                 } catch (e) {
-                    console.error("Geocoding failed for", origin);
+                    console.error("Geocoding failed for", locationForMarker);
                 }
             }
             apiHits++;
@@ -126,7 +209,7 @@ async function syncConnections() {
         newDiscordConnections.push({
             id: oldEntry ? oldEntry.id : Date.now() + Math.floor(Math.random() * 1000),
             discordMsgId: msg.id,
-            name, age, origin, contact, career, otherInfo,
+            ...extracted,
             lat: coords.lat,
             lng: coords.lng
         });
@@ -134,7 +217,7 @@ async function syncConnections() {
 
     const finalConnections = [...manualConnections, ...newDiscordConnections];
     fs.writeFileSync(CONNECTIONS_FILE, JSON.stringify(finalConnections, null, 2));
-    console.log(`✅ Sync complete: ${finalConnections.length} total connections. Resolves done: ${apiHits}. Profiles edited: ${editsCount}.`);
+    console.log(`✅ Sync complete: ${finalConnections.length} total connections. Geocoding done: ${apiHits}. Profiles updated: ${editsCount}.`);
 }
 
 syncConnections().catch(console.error);

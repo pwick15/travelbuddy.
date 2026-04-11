@@ -108,7 +108,17 @@ export default function GlobeView({ data = [], visitedPlaces = [], viewMode = 'c
           const el = document.createElement('div');
           el.className = 'marker';
 
-          const metaLine = [d.contact, d.career, d.otherInfo].filter(Boolean).join(' • ');
+          const locationLine = [
+            d.residence ? `📍 Lives in ${d.residence}` : '',
+            d.origin ? `🏠 From ${d.origin}` : ''
+          ].filter(Boolean).join('<br/>');
+
+          const detailLines = [
+            d.career ? `<div class="marker-label-meta">💼 ${d.career}</div>` : '',
+            d.socials ? `<div class="marker-label-meta">📱 ${d.socials}</div>` : '',
+            d.hobbies ? `<div class="marker-label-meta">❤️ ${d.hobbies}</div>` : '',
+            d.otherInfo ? `<div class="marker-label-meta">ℹ️ ${d.otherInfo}</div>` : ''
+          ].filter(Boolean).join('');
 
           el.innerHTML = `
             <div class="marker-content-wrapper">
@@ -118,14 +128,14 @@ export default function GlobeView({ data = [], visitedPlaces = [], viewMode = 'c
                   <img class="marker-avatar" src="${d.avatar || `https://ui-avatars.com/api/?name=${d.name}&background=random&color=fff&rounded=true`}" alt="${d.name}" />
                   <div class="marker-text">
                     <div class="marker-label-name">${d.name} ${d.age ? `(${d.age})` : ''}</div>
-                    <div class="marker-label-origin">${d.origin}</div>
-                    ${metaLine ? `<div class="marker-label-meta">${metaLine}</div>` : ''}
+                    <div class="marker-label-origin" style="margin-bottom: 4px;">${locationLine}</div>
+                    ${detailLines}
                   </div>
                 </div>
               </div>
             </div>
           `;
-          el.style.width = '180px';
+          el.style.width = '200px';
           el.style.display = 'flex';
           el.style.flexDirection = 'column';
           el.style.alignItems = 'center';
