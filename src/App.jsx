@@ -60,8 +60,14 @@ export default function App() {
   };
 
   const handleAddVisitedPlace = async (newPlace) => {
-    let coords = MOCK_GEOCODE_DB[newPlace.name.toLowerCase().split(',')[0].trim()];
-    let isoCode = null;
+    let coords = null;
+    let isoCode = newPlace.isoA2 || null;
+
+    if (newPlace.lat && newPlace.lng) {
+      coords = { lat: newPlace.lat, lng: newPlace.lng };
+    } else {
+      coords = MOCK_GEOCODE_DB[newPlace.name.toLowerCase().split(',')[0].trim()];
+    }
 
     if (!coords || !isoCode) {
       try {
