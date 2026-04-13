@@ -148,8 +148,16 @@ async function syncConnections() {
         }
 
         console.log(`\n--- Processing Message ${msg.id} ---`);
-        console.log(`Content: "${msg.content}"`);
+        
+        // --- SMART SKIP: If we already have this message, keep it as is ---
+        const oldEntry = oldDiscordMap.get(msg.id);
+        if (oldEntry) {
+            console.log(`✅ Message ${msg.id} already exists in local data. Skipping extraction to save AI costs and preserve manual edits.`);
+            newDiscordConnections.push(oldEntry);
+            continue;
+        }
 
+        console.log(`Content: "${msg.content}"`);
         let extracted = null;
         
         // Try Pipe format first as it's explicit
@@ -180,34 +188,24 @@ async function syncConnections() {
         const locationForMarker = extracted.residence || extracted.origin;
         if (!locationForMarker) {
             console.log(`❌ No location for marker found. Skipping.`);
-            // No location info, can't map it
             continue;
         }
 
         const normalizedLoc = locationForMarker.toLowerCase().split(',')[0].trim();
-        let coords = null;
+        let coords = MOCK_GEOCODE_DB[normalizedLoc];
 
-        const oldEntry = oldDiscordMap.get(msg.id);
-        // If we've seen this message before and the location hasn't changed, reuse the coordinates
-        if (oldEntry && oldEntry.residence === extracted.residence && oldEntry.origin === extracted.origin) {
-            coords = { lat: oldEntry.lat, lng: oldEntry.lng };
-            if (oldEntry.name !== extracted.name || oldEntry.career !== extracted.career) editsCount++;
-        } else {
-            // Needs geocoding
-            coords = MOCK_GEOCODE_DB[normalizedLoc];
-            if (!coords) {
-                try {
-                    await new Promise(r => setTimeout(r, 1000)); // Respect nominatim rate limit
-                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationForMarker)}`, {
-                        headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
-                    });
-                    const data = await res.json();
-                    if (data && data.length > 0) {
-                        coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-                    }
-                } catch (e) {
-                    console.error("Geocoding failed for", locationForMarker);
+        if (!coords) {
+            try {
+                await new Promise(r => setTimeout(r, 1000)); // Respect nominatim rate limit
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationForMarker)}`, {
+                    headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
+                });
+                const data = await res.json();
+                if (data && data.length > 0) {
+                    coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
                 }
+            } catch (e) {
+                console.error("Geocoding failed for", locationForMarker);
             }
             apiHits++;
         }
@@ -215,7 +213,7 @@ async function syncConnections() {
         if (!coords) coords = { lat: 0, lng: 0 };
 
         newDiscordConnections.push({
-            id: oldEntry ? oldEntry.id : Date.now() + Math.floor(Math.random() * 1000),
+            id: Date.now() + Math.floor(Math.random() * 1000),
             discordMsgId: msg.id,
             ...extracted,
             lat: coords.lat,
@@ -225,7 +223,7 @@ async function syncConnections() {
 
     const finalConnections = [...manualConnections, ...newDiscordConnections];
     fs.writeFileSync(CONNECTIONS_FILE, JSON.stringify(finalConnections, null, 2));
-    console.log(`✅ Sync complete: ${finalConnections.length} total connections. Geocoding done: ${apiHits}. Profiles updated: ${editsCount}.`);
+    console.log(`✅ Sync complete: ${finalConnections.length} total connections. Geocoding done: ${apiHits}.`);
 }
 
 syncConnections().catch(console.error);

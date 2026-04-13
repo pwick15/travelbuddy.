@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar';
 import ProfileModal from './components/ProfileModal';
 import AddConnectionForm from './components/AddConnectionForm';
 import AddVisitedPlaceForm from './components/AddVisitedPlaceForm';
+import GroupPicker from './components/GroupPicker';
 import initialData from './data/connections.json';
 import initialPlaces from './data/visited.json';
 import './components/components.css';
@@ -21,6 +22,7 @@ export default function App() {
   // New Shared State
   const [hoveredPerson, setHoveredPerson] = useState(null);
   const [selectedPerson, setSelectedPerson] = useState(null);
+  const [selectedCluster, setSelectedCluster] = useState(null);
 
   const handleAddConnection = async (newPerson) => {
     let coords = null;
@@ -49,13 +51,36 @@ export default function App() {
     setShowModal(false);
   };
 
+  const handleUpdatePerson = async (updatedPerson) => {
+    const newConnections = connections.map(c => 
+      c.id === updatedPerson.id ? updatedPerson : c
+    );
+    
+    // 1. Update local state for immediate UI feedback
+    setConnections(newConnections);
+    setSelectedPerson(updatedPerson); // This line ensures the Modal sees the changes immediately
+    
+    // 2. Persist to disk via our tiny Save Server
+    try {
+      const response = await fetch('http://localhost:3001/api/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newConnections)
+      });
+      
+      if (!response.ok) throw new Error('Failed to save to disk');
+      console.log('✅ Changes persisted to connections.json');
+    } catch (error) {
+      console.error('❌ Save failed:', error);
+      alert('Failed to save changes to disk. Make sure the save server is running!');
+    }
+  };
+
   const handleGlobeHover = (point) => {
     if (!point) {
       setHoveredPerson(null);
       return;
     }
-    // If it's a cluster, we don't necessarily highlight a single person in the sidebar 
-    // unless we want to highlight all of them? For now, we just pass the ID.
     setHoveredPerson(point);
   };
 
@@ -108,6 +133,7 @@ export default function App() {
           hoveredId={hoveredPerson?.id}
           onHover={handleGlobeHover}
           onClick={(p) => setSelectedPerson(p)}
+          onClusterClick={(people) => setSelectedCluster(people)}
         />
 
         <div className="add-button-container">
@@ -118,8 +144,19 @@ export default function App() {
       </div>
 
       <ProfileModal 
+        key={selectedPerson?.id}
         person={selectedPerson} 
         onClose={() => setSelectedPerson(null)} 
+        onUpdate={handleUpdatePerson}
+      />
+
+      <GroupPicker 
+        people={selectedCluster} 
+        onClose={() => setSelectedCluster(null)}
+        onSelect={(person) => {
+          setSelectedCluster(null);
+          setSelectedPerson(person);
+        }}
       />
 
       {showModal && (

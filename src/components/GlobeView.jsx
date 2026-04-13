@@ -9,12 +9,12 @@ export default function GlobeView({
   placesView = 'cities',
   hoveredId = null,
   onHover = () => {},
-  onClick = () => {}
+  onClick = () => {},
+  onClusterClick = () => {}
 }) {
   const globeEl = useRef();
   const [dimensions, setDimensions] = useState({ width: window.innerWidth, height: window.innerHeight });
   const [countriesGeoJson, setCountriesGeoJson] = useState({ features: [] });
-  const [fannedLocation, setFannedLocation] = useState(null); // { lat, lng }
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
@@ -43,41 +43,22 @@ export default function GlobeView({
     const points = [];
     Object.keys(groups).forEach(key => {
       const group = groups[key];
-      const { lat, lng } = group[0];
       
-      const isFanned = fannedLocation && fannedLocation.lat === lat && fannedLocation.lng === lng;
-
-      if (isFanned && group.length > 1) {
-        // Calculate "Fan Out" positions in a circle
-        group.forEach((p, i) => {
-          const angle = (i / group.length) * Math.PI * 2;
-          const radius = 2.5; // expansion distance
-          points.push({
-            ...p,
-            lat: lat + (radius * Math.cos(angle)) / 111, // approx conversion to degrees
-            lng: lng + (radius * Math.sin(angle)) / (111 * Math.cos(lat * Math.PI / 180)),
-            isClusterMember: true,
-            clusterSize: 1
-          });
-        });
-      } else {
-        // Standard Point or 3D Bar
-        points.push({
-          ...group[0],
-          clusterSize: group.length,
-          people: group,
-          isCluster: group.length > 1
-        });
-      }
+      points.push({
+        ...group[0],
+        clusterSize: group.length,
+        people: group,
+        isCluster: group.length > 1,
+        name: group.length > 1 ? `${group.length} People in ${group[0].residence || group[0].origin}` : group[0].name
+      });
     });
 
     return points;
-  }, [data, viewMode, fannedLocation]);
+  }, [data, viewMode]);
 
   const handlePointClick = (point) => {
     if (point.isCluster) {
-      setFannedLocation({ lat: point.lat, lng: point.lng });
-      // Zoom in slightly to the cluster
+      onClusterClick(point.people);
       globeEl.current.pointOfView({ lat: point.lat, lng: point.lng, altitude: 0.8 }, 1000);
     } else {
       onClick(point);
@@ -125,19 +106,20 @@ export default function GlobeView({
         globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
         bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
         backgroundImageUrl="//unpkg.com/three-globe/example/img/night-sky.png"
+        pointsTransitionDuration={500}
 
         // --- Connections Layer (Points/Bars) ---
         pointsData={processedData}
         pointLat="lat"
         pointLng="lng"
-        pointAltitude={d => d.isClusterMember ? 0.05 : (d.clusterSize * 0.05)}
-        pointRadius={d => d.isClusterMember ? 0.5 : 0.8}
+        pointAltitude={d => d.isCluster ? (d.clusterSize * 0.03) : 0.02}
+        pointRadius={d => d.isCluster ? 0.45 : 0.35}
         pointColor={d => {
-          if (hoveredId === d.id) return '#FCD34D'; // Gold highlight
-          return d.isCluster ? '#4F46E5' : '#10B981'; // Primary for clusters, Emerald for individuals
+          if (hoveredId === d.id) return '#FCD34D';
+          return d.isCluster ? '#F59E0B' : '#10B981';
         }}
-        pointLabel={null} // We use custom tooltip
-        onPointHover={(d) => onHover(d ? (d.isCluster ? d : d) : null)}
+        pointLabel={null}
+        onPointHover={(d) => onHover(d)}
         onPointClick={handlePointClick}
 
         // --- Countries Layer ---

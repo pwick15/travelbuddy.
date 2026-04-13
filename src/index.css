@@ -256,3 +256,8 @@ h1, h2, h3 {
   right: 2rem;
   z-index: 50;
 }
+
+.group-picker-item:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  transform: translateX(4px);
+}
