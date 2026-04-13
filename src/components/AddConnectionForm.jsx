@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, User, MapPin, X, Briefcase, Phone, Info, Heart, Home, GraduationCap, Zap, AlertCircle, Bookmark, Quote } from 'lucide-react';
+import LocationSearch from './LocationSearch';
 import './components.css';
 
 export default function AddConnectionForm({ onAddConnection, onClose }) {
@@ -18,17 +19,21 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
   const [currentChallenge, setCurrentChallenge] = useState('');
   const [learnt, setLearnt] = useState('');
   const [coreMemory, setCoreMemory] = useState('');
+  const [coordinates, setCoordinates] = useState(null); // { lat, lng }
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name || (!residence && !origin)) return;
     onAddConnection({ 
       name, age, origin, residence, socials, career, hobbies, otherInfo,
-      tripContext, superpower, currentChallenge, learnt, coreMemory
+      tripContext, superpower, currentChallenge, learnt, coreMemory,
+      lat: coordinates?.lat,
+      lng: coordinates?.lng
     });
     // Reset all
     setName(''); setAge(''); setOrigin(''); setResidence(''); setSocials(''); setCareer(''); setHobbies(''); setOtherInfo('');
     setTripContext(''); setSuperpower(''); setCurrentChallenge(''); setLearnt(''); setCoreMemory('');
+    setCoordinates(null);
   };
 
   return (
@@ -64,10 +69,16 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
                 </div>
               </div>
               <div className="flex-1">
-                <label className="form-label">Lives in (Marker)</label>
-                <div className="input-wrapper">
-                  <Home size={16} className="input-icon" />
-                  <input type="text" className="input-field with-icon" placeholder="London" value={residence} onChange={e => setResidence(e.target.value)} />
+                <label className="form-label">Lives in (Marker location)</label>
+                <div style={{ marginTop: '4px' }}>
+                  <LocationSearch 
+                    value={residence} 
+                    placeholder="Search city/country..."
+                    onChange={(loc) => {
+                      setResidence(loc.name);
+                      setCoordinates({ lat: loc.lat, lng: loc.lng });
+                    }} 
+                  />
                 </div>
               </div>
             </div>

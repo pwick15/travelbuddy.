@@ -25,17 +25,21 @@ export default function App() {
   const [selectedCluster, setSelectedCluster] = useState(null);
 
   const handleAddConnection = async (newPerson) => {
-    let coords = null;
-    try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(newPerson.origin || newPerson.residence)}`, {
-        headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
-      });
-      const data = await res.json();
-      if (data && data.length > 0) {
-        coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+    // If LocationSearch already gave us coords, use them. Otherwise, geocode.
+    let coords = newPerson.lat !== undefined ? { lat: newPerson.lat, lng: newPerson.lng } : null;
+    
+    if (!coords) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(newPerson.residence || newPerson.origin)}`, {
+          headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
+        });
+        const data = await res.json();
+        if (data && data.length > 0) {
+          coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+        }
+      } catch (e) {
+        console.error("Geocoding API failed", e);
       }
-    } catch (e) {
-      console.error("Geocoding API failed", e);
     }
 
     if (!coords) coords = { lat: 0, lng: 0 };
@@ -47,8 +51,12 @@ export default function App() {
       id: Date.now()
     };
 
-    setConnections(prev => [...prev, newConnection]);
+    const updatedConnections = [...connections, newConnection];
+    setConnections(updatedConnections);
     setShowModal(false);
+
+    // Save to disk
+    persistToDisk(updatedConnections);
   };
 
   const handleUpdatePerson = async (updatedPerson) => {
@@ -56,23 +64,29 @@ export default function App() {
       c.id === updatedPerson.id ? updatedPerson : c
     );
     
-    // 1. Update local state for immediate UI feedback
     setConnections(newConnections);
-    setSelectedPerson(updatedPerson); // This line ensures the Modal sees the changes immediately
-    
-    // 2. Persist to disk via our tiny Save Server
+    setSelectedPerson(updatedPerson);
+    persistToDisk(newConnections);
+  };
+
+  const handleDeletePerson = async (id) => {
+    const newConnections = connections.filter(c => c.id !== id);
+    setConnections(newConnections);
+    setSelectedPerson(null);
+    persistToDisk(newConnections);
+  };
+
+  const persistToDisk = async (data) => {
     try {
       const response = await fetch('http://localhost:3001/api/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newConnections)
+        body: JSON.stringify(data)
       });
-      
       if (!response.ok) throw new Error('Failed to save to disk');
       console.log('✅ Changes persisted to connections.json');
     } catch (error) {
       console.error('❌ Save failed:', error);
-      alert('Failed to save changes to disk. Make sure the save server is running!');
     }
   };
 
@@ -148,6 +162,7 @@ export default function App() {
         person={selectedPerson} 
         onClose={() => setSelectedPerson(null)} 
         onUpdate={handleUpdatePerson}
+        onDelete={handleDeletePerson}
       />
 
       <GroupPicker 

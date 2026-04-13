@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
-import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2 } from 'lucide-react';
+import LocationSearch from './LocationSearch';
 
-export default function ProfileModal({ person, onClose, onUpdate }) {
+export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
   const [isEditing, setIsEditing] = useState(false);
   const [editedPerson, setEditedPerson] = useState(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // Sync state whenever active person changes
   React.useEffect(() => {
@@ -23,6 +25,19 @@ export default function ProfileModal({ person, onClose, onUpdate }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setEditedPerson(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleLocationChange = (loc) => {
+    setEditedPerson(prev => ({ 
+      ...prev, 
+      residence: loc.name,
+      lat: loc.lat,
+      lng: loc.lng
+    }));
+  };
+
+  const handleDelete = () => {
+    onDelete(person.id);
   };
 
   return (
@@ -87,12 +102,13 @@ export default function ProfileModal({ person, onClose, onUpdate }) {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
           <DetailItem 
             icon={<MapPin size={18} />} 
-            label="Home (Residence)" 
+            label="Home (Marker)" 
             value={person.residence} 
             isEditing={isEditing}
             name="residence"
+            type="location"
             editedValue={editedPerson.residence}
-            onChange={handleChange}
+            onChange={handleLocationChange}
           />
           <DetailItem 
             icon={<MapPin size={18} />} 
@@ -154,25 +170,51 @@ export default function ProfileModal({ person, onClose, onUpdate }) {
             </div>
           )}
         </div>
+
+        {isEditing && (
+          <div style={{ marginTop: '2rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'center' }}>
+            {!showDeleteConfirm ? (
+              <button 
+                className="btn" 
+                style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#EF4444', border: '1px solid rgba(239, 68, 68, 0.2)' }}
+                onClick={() => setShowDeleteConfirm(true)}
+              >
+                <Trash2 size={16} /> Delete Connection
+              </button>
+            ) : (
+              <div style={{ textAlign: 'center' }}>
+                <p style={{ fontSize: '0.8rem', marginBottom: '8px', color: '#EF4444' }}>Are you absolutely sure?</p>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button className="btn" style={{ background: '#EF4444', color: 'white' }} onClick={handleDelete}>Yes, Delete</button>
+                  <button className="btn" style={{ background: 'rgba(255,255,255,0.1)' }} onClick={() => setShowDeleteConfirm(false)}>Cancel</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-function DetailItem({ icon, label, value, isEditing, name, editedValue, onChange }) {
+function DetailItem({ icon, label, value, isEditing, name, type, editedValue, onChange }) {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px' }}>
         {icon} <span>{label}</span>
       </div>
       {isEditing ? (
-        <input 
-          name={name}
-          className="input-field" 
-          value={editedValue} 
-          onChange={onChange}
-          style={{ fontSize: '0.85rem', padding: '6px 10px' }}
-        />
+        type === 'location' ? (
+          <LocationSearch value={editedValue} onChange={onChange} />
+        ) : (
+          <input 
+            name={name}
+            className="input-field" 
+            value={editedValue} 
+            onChange={onChange}
+            style={{ fontSize: '0.85rem', padding: '6px 10px' }}
+          />
+        )
       ) : (
         <div style={{ fontSize: '0.9rem', fontWeight: '500' }}>{value || 'Unknown'}</div>
       )}
