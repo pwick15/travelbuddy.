@@ -132,7 +132,20 @@ export default function App() {
       )}
 
       <div className="globe-wrapper">
-        <div className="ui-overlay glass-panel">
+        <GlobeView
+          data={connections}
+          visitedPlaces={visitedPlaces}
+          viewMode={viewMode}
+          placesView={placesView}
+          hoveredId={hoveredPerson?.id}
+          selectedPerson={selectedPerson}
+          onHover={handleGlobeHover}
+          onClick={(p) => setSelectedPerson(p)}
+          onClusterClick={(people) => setSelectedCluster(people)}
+          sidebarOpen={viewMode === 'connections' ? isSidebarOpen : false}
+        />
+
+        <div className="ui-overlay glass-panel" style={{ zIndex: 100 }}>
           <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', background: 'rgba(0,0,0,0.3)', padding: '6px', borderRadius: '12px' }}>
             <button
               onClick={() => setViewMode('connections')}
@@ -160,19 +173,6 @@ export default function App() {
             </div>
           )}
         </div>
-
-        <GlobeView
-          data={connections}
-          visitedPlaces={visitedPlaces}
-          viewMode={viewMode}
-          placesView={placesView}
-          hoveredId={hoveredPerson?.id}
-          selectedPerson={selectedPerson}
-          onHover={handleGlobeHover}
-          onClick={(p) => setSelectedPerson(p)}
-          onClusterClick={(people) => setSelectedCluster(people)}
-          sidebarOpen={viewMode === 'connections' ? isSidebarOpen : false}
-        />
 
         <div className="add-button-container">
           <button className="btn add-btn" onClick={() => viewMode === 'connections' ? setShowModal(true) : setShowPlacesModal(true)}>

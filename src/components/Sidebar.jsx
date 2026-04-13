@@ -44,17 +44,17 @@ export default function Sidebar({ people = [], onHover, onClick, hoveredId, isOp
                 onMouseLeave={() => onHover(null)}
                 onClick={() => onClick(person)}
               >
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                  <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center', minWidth: 0 }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
                     <img 
                       src={person.avatar || `https://ui-avatars.com/api/?name=${person.name}&background=random&color=fff`} 
                       alt={person.name} 
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   </div>
-                  <div>
-                    <div style={{ fontWeight: '500', fontSize: '1rem' }}>{person.name}</div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: '500', fontSize: '1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{person.name}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {person.residence || person.origin || 'Unknown Location'}
                     </div>
                   </div>
