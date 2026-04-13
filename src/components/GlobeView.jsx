@@ -8,9 +8,11 @@ export default function GlobeView({
   viewMode = 'connections', 
   placesView = 'cities',
   hoveredId = null,
+  selectedPerson = null,
   onHover = () => {},
   onClick = () => {},
-  onClusterClick = () => {}
+  onClusterClick = () => {},
+  sidebarOpen = true
 }) {
   const globeEl = useRef();
   const [dimensions, setDimensions] = useState({ width: window.innerWidth, height: window.innerHeight });
@@ -28,6 +30,17 @@ export default function GlobeView({
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // Sync Camera to Selection (Sidebar -> Globe)
+  useEffect(() => {
+    if (selectedPerson && globeEl.current) {
+      globeEl.current.pointOfView({ 
+        lat: selectedPerson.lat, 
+        lng: selectedPerson.lng, 
+        altitude: 1.2 
+      }, 1200);
+    }
+  }, [selectedPerson]);
 
   // 1. Group Data by Location for Stacking
   const processedData = useMemo(() => {
@@ -101,7 +114,7 @@ export default function GlobeView({
 
       <Globe
         ref={globeEl}
-        width={dimensions.width - (320)} // Account for sidebar
+        width={dimensions.width - (sidebarOpen ? 320 : 0)} 
         height={dimensions.height}
         globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
         bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"

@@ -154,6 +154,21 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
           )}
         </div>
 
+        <div className="info-section" style={{ marginBottom: '1rem' }}>
+          <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}><Heart size={16} /> Misc Details</h4>
+          {isEditing ? (
+            <textarea 
+              name="otherInfo"
+              className="input-field" 
+              value={editedPerson.otherInfo} 
+              onChange={handleChange}
+              rows={2}
+            />
+          ) : (
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>{person.otherInfo || 'No additional details.'}</p>
+          )}
+        </div>
+
         <div className="info-section">
           <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}><Quote size={16} /> Core Memory</h4>
           {isEditing ? (

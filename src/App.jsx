@@ -15,6 +15,7 @@ export default function App() {
   const [placesView, setPlacesView] = useState('cities'); // 'cities' | 'countries'
   const [showModal, setShowModal] = useState(false);
   const [showPlacesModal, setShowPlacesModal] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   
   const [connections, setConnections] = useState(initialData);
   const [visitedPlaces, setVisitedPlaces] = useState(initialPlaces);
@@ -57,6 +58,25 @@ export default function App() {
 
     // Save to disk
     persistToDisk(updatedConnections);
+  };
+
+  const handleAddVisitedPlace = async (newPlace) => {
+    const updatedPlaces = [...visitedPlaces, newPlace];
+    setVisitedPlaces(updatedPlaces);
+    setShowPlacesModal(false);
+
+    // Persist to visited.json
+    try {
+      const response = await fetch('http://localhost:3001/api/save-visited', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedPlaces)
+      });
+      if (!response.ok) throw new Error('Failed to save to disk');
+      console.log('✅ Changes persisted to visited.json');
+    } catch (error) {
+      console.error('❌ Save visited failed:', error);
+    }
   };
 
   const handleUpdatePerson = async (updatedPerson) => {
@@ -106,6 +126,8 @@ export default function App() {
           hoveredId={hoveredPerson?.id}
           onHover={setHoveredPerson}
           onClick={(person) => setSelectedPerson(person)}
+          isOpen={isSidebarOpen}
+          onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
         />
       )}
 
@@ -128,6 +150,16 @@ export default function App() {
             </button>
           </div>
 
+          {!isSidebarOpen && viewMode === 'connections' && (
+             <button 
+                className="btn-icon" 
+                onClick={() => setIsSidebarOpen(true)}
+                style={{ position: 'absolute', left: '-55px', top: '10px' }}
+             >
+                <Plus size={20} />
+             </button>
+          )}
+
           {viewMode === 'places' && (
             <div>
               <h1>Travel Log</h1>
@@ -145,9 +177,11 @@ export default function App() {
           viewMode={viewMode}
           placesView={placesView}
           hoveredId={hoveredPerson?.id}
+          selectedPerson={selectedPerson}
           onHover={handleGlobeHover}
           onClick={(p) => setSelectedPerson(p)}
           onClusterClick={(people) => setSelectedCluster(people)}
+          sidebarOpen={isSidebarOpen}
         />
 
         <div className="add-button-container">
@@ -182,7 +216,7 @@ export default function App() {
       )}
       {showPlacesModal && (
         <AddVisitedPlaceForm
-          onAddPlace={(p) => { setVisitedPlaces(prev => [...prev, p]); setShowPlacesModal(false); }}
+          onAddPlace={handleAddVisitedPlace}
           onClose={() => setShowPlacesModal(false)}
         />
       )}
