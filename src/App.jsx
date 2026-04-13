@@ -150,16 +150,6 @@ export default function App() {
             </button>
           </div>
 
-          {!isSidebarOpen && viewMode === 'connections' && (
-             <button 
-                className="btn-icon" 
-                onClick={() => setIsSidebarOpen(true)}
-                style={{ position: 'absolute', left: '-55px', top: '10px' }}
-             >
-                <Plus size={20} />
-             </button>
-          )}
-
           {viewMode === 'places' && (
             <div>
               <h1>Travel Log</h1>
@@ -181,7 +171,7 @@ export default function App() {
           onHover={handleGlobeHover}
           onClick={(p) => setSelectedPerson(p)}
           onClusterClick={(people) => setSelectedCluster(people)}
-          sidebarOpen={isSidebarOpen}
+          sidebarOpen={viewMode === 'connections' ? isSidebarOpen : false}
         />
 
         <div className="add-button-container">
