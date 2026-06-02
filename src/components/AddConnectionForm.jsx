@@ -3,14 +3,11 @@ import { Plus, User, MapPin, X, Briefcase, Phone, Info, Heart, Home, GraduationC
 import LocationSearch from './LocationSearch';
 import './components.css';
 
-const CONTINENTS = ['Africa', 'Antarctica', 'Asia', 'Europe', 'North America', 'Oceania', 'South America'];
-
 export default function AddConnectionForm({ onAddConnection, onClose }) {
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [origin, setOrigin] = useState('');
   const [residence, setResidence] = useState('');
-  const [continent, setContinent] = useState('');
   const [socials, setSocials] = useState('');
   const [career, setCareer] = useState('');
   const [hobbies, setHobbies] = useState('');
@@ -32,7 +29,7 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
     e.preventDefault();
     if (!name || (!residence && !origin)) return;
     onAddConnection({ 
-      name, age, origin, residence, continent, socials, career, hobbies, otherInfo,
+      name, age, origin, residence, socials, career, hobbies, otherInfo,
       tripContext, superpower, currentChallenge, learnt, coreMemory,
       notes, rawExcerpt,
       isCareerCollaborator,
@@ -41,7 +38,7 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
       lng: coordinates?.lng
     });
     // Reset all
-    setName(''); setAge(''); setOrigin(''); setResidence(''); setContinent(''); setSocials(''); setCareer(''); setHobbies(''); setOtherInfo('');
+    setName(''); setAge(''); setOrigin(''); setResidence(''); setSocials(''); setCareer(''); setHobbies(''); setOtherInfo('');
     setTripContext(''); setSuperpower(''); setCurrentChallenge(''); setLearnt(''); setCoreMemory('');
     setNotes(''); setRawExcerpt('');
     setIsCareerCollaborator(false);
@@ -79,21 +76,6 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
                 <div className="input-wrapper">
                   <MapPin size={16} className="input-icon" />
                   <input type="text" className="input-field with-icon" placeholder="Berlin" value={origin} onChange={e => setOrigin(e.target.value)} />
-                </div>
-              </div>
-              <div className="flex-1">
-                <label className="form-label">Continent</label>
-                <div className="input-wrapper">
-                  <Globe size={16} className="input-icon" />
-                  <select 
-                    className="input-field with-icon" 
-                    value={continent} 
-                    onChange={e => setContinent(e.target.value)}
-                    style={{ appearance: 'none' }}
-                  >
-                    <option value="">Select Continent...</option>
-                    {CONTINENTS.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
                 </div>
               </div>
             </div>

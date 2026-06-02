@@ -183,12 +183,8 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
             icon={<Globe size={18} />} 
             label="Continent" 
             value={person.continent} 
-            isEditing={isEditing}
+            isEditing={false}
             name="continent"
-            type="select"
-            options={CONTINENTS}
-            editedValue={editedPerson.continent}
-            onChange={handleChange}
           />
           <DetailItem 
             icon={<MapPin size={18} />} 

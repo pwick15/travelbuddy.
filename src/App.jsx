@@ -11,6 +11,45 @@ import initialData from './data/connections.json';
 import initialPlaces from './data/visited.json';
 import './components/components.css';
 
+const COUNTRY_TO_CONTINENT = {
+  // Africa
+  'Algeria': 'Africa', 'Angola': 'Africa', 'Benin': 'Africa', 'Botswana': 'Africa', 'Burkina Faso': 'Africa', 'Burundi': 'Africa', 'Cabo Verde': 'Africa', 'Cameroon': 'Africa', 'Central African Republic': 'Africa', 'Chad': 'Africa', 'Comoros': 'Africa', 'Congo': 'Africa', 'Djibouti': 'Africa', 'Egypt': 'Africa', 'Equatorial Guinea': 'Africa', 'Eritrea': 'Africa', 'Eswatini': 'Africa', 'Ethiopia': 'Africa', 'Gabon': 'Africa', 'Gambia': 'Africa', 'Ghana': 'Africa', 'Guinea': 'Africa', 'Guinea-Bissau': 'Africa', 'Ivory Coast': 'Africa', 'Kenya': 'Africa', 'Lesotho': 'Africa', 'Liberia': 'Africa', 'Libya': 'Africa', 'Madagascar': 'Africa', 'Malawi': 'Africa', 'Mali': 'Africa', 'Mauritania': 'Africa', 'Mauritius': 'Africa', 'Morocco': 'Africa', 'Mozambique': 'Africa', 'Namibia': 'Africa', 'Niger': 'Africa', 'Nigeria': 'Africa', 'Rwanda': 'Africa', 'Sao Tome and Principe': 'Africa', 'Senegal': 'Africa', 'Seychelles': 'Africa', 'Sierra Leone': 'Africa', 'Somalia': 'Africa', 'South Africa': 'Africa', 'South Sudan': 'Africa', 'Sudan': 'Africa', 'Tanzania': 'Africa', 'Togo': 'Africa', 'Tunisia': 'Africa', 'Uganda': 'Africa', 'Zambia': 'Africa', 'Zimbabwe': 'Africa',
+  // Asia
+  'Afghanistan': 'Asia', 'Armenia': 'Asia', 'Azerbaijan': 'Asia', 'Bahrain': 'Asia', 'Bangladesh': 'Asia', 'Bhutan': 'Asia', 'Brunei': 'Asia', 'Cambodia': 'Asia', 'China': 'Asia', 'Cyprus': 'Asia', 'Georgia': 'Asia', 'India': 'Asia', 'Indonesia': 'Asia', 'Iran': 'Asia', 'Iraq': 'Asia', 'Israel': 'Asia', 'Japan': 'Asia', 'Jordan': 'Asia', 'Kazakhstan': 'Asia', 'Kuwait': 'Asia', 'Kyrgyzstan': 'Asia', 'Laos': 'Asia', 'Lebanon': 'Asia', 'Malaysia': 'Asia', 'Maldives': 'Asia', 'Mongolia': 'Asia', 'Myanmar': 'Asia', 'Nepal': 'Asia', 'North Korea': 'Asia', 'Oman': 'Asia', 'Pakistan': 'Asia', 'Palestine': 'Asia', 'Philippines': 'Asia', 'Qatar': 'Asia', 'Russia': 'Asia', 'Saudi Arabia': 'Asia', 'Singapore': 'Asia', 'South Korea': 'Asia', 'Sri Lanka': 'Asia', 'Syria': 'Asia', 'Taiwan': 'Asia', 'Tajikistan': 'Asia', 'Thailand': 'Asia', 'Timor-Leste': 'Asia', 'Turkey': 'Asia', 'Turkmenistan': 'Asia', 'United Arab Emirates': 'Asia', 'Uzbekistan': 'Asia', 'Vietnam': 'Asia', 'Yemen': 'Asia',
+  // Europe
+  'Albania': 'Europe', 'Andorra': 'Europe', 'Austria': 'Europe', 'Belarus': 'Europe', 'Belgium': 'Europe', 'Bosnia and Herzegovina': 'Europe', 'Bulgaria': 'Europe', 'Croatia': 'Europe', 'Czech Republic': 'Europe', 'Czechia': 'Europe', 'Denmark': 'Europe', 'Estonia': 'Europe', 'Finland': 'Europe', 'France': 'Europe', 'Germany': 'Europe', 'Greece': 'Europe', 'Hungary': 'Europe', 'Iceland': 'Europe', 'Ireland': 'Europe', 'Italy': 'Europe', 'Kosovo': 'Europe', 'Latvia': 'Europe', 'Liechtenstein': 'Europe', 'Lithuania': 'Europe', 'Luxembourg': 'Europe', 'Malta': 'Europe', 'Moldova': 'Europe', 'Monaco': 'Europe', 'Montenegro': 'Europe', 'Netherlands': 'Europe', 'North Macedonia': 'Europe', 'Norway': 'Europe', 'Poland': 'Europe', 'Portugal': 'Europe', 'Romania': 'Europe', 'San Marino': 'Europe', 'Serbia': 'Europe', 'Slovakia': 'Europe', 'Slovenia': 'Europe', 'Spain': 'Europe', 'Sweden': 'Europe', 'Switzerland': 'Europe', 'Ukraine': 'Europe', 'United Kingdom': 'Europe', 'Vatican City': 'Europe',
+  // North America
+  'Antigua and Barbuda': 'North America', 'Bahamas': 'North America', 'Barbados': 'North America', 'Belize': 'North America', 'Canada': 'North America', 'Costa Rica': 'North America', 'Cuba': 'North America', 'Dominica': 'North America', 'Dominican Republic': 'North America', 'El Salvador': 'North America', 'Grenada': 'North America', 'Guatemala': 'North America', 'Haiti': 'North America', 'Honduras': 'North America', 'Jamaica': 'North America', 'Mexico': 'North America', 'Nicaragua': 'North America', 'Panama': 'North America', 'Saint Kitts and Nevis': 'North America', 'Saint Lucia': 'North America', 'Saint Vincent and the Grenadines': 'North America', 'Trinidad and Tobago': 'North America', 'United States': 'North America', 'USA': 'North America', 'United States of America': 'North America',
+  // South America
+  'Argentina': 'South America', 'Bolivia': 'South America', 'Brazil': 'South America', 'Chile': 'South America', 'Colombia': 'South America', 'Ecuador': 'South America', 'Guyana': 'South America', 'Paraguay': 'South America', 'Peru': 'South America', 'Suriname': 'South America', 'Uruguay': 'South America', 'Venezuela': 'South America',
+  // Oceania
+  'Australia': 'Oceania', 'Fiji': 'Oceania', 'Kiribati': 'Oceania', 'Marshall Islands': 'Oceania', 'Micronesia': 'Oceania', 'Nauru': 'Oceania', 'New Zealand': 'Oceania', 'Palau': 'Oceania', 'Papua New Guinea': 'Oceania', 'Samoa': 'Oceania', 'Solomon Islands': 'Oceania', 'Tonga': 'Oceania', 'Tuvalu': 'Oceania', 'Vanuatu': 'Oceania'
+};
+
+function inferContinent(person) {
+  const address = (person.residence || person.origin || '').toLowerCase();
+  
+  // 1. String matching (reliable if country name is in the address string)
+  for (const [country, continent] of Object.entries(COUNTRY_TO_CONTINENT)) {
+    if (address.includes(country.toLowerCase())) return continent;
+  }
+  
+  // 2. Coordinate fallback (very useful for "Austin, Texas" style entries that lack the country name)
+  if (person.lat && person.lng) {
+    const { lat, lng } = person;
+    // Rough bounding boxes for continents
+    if (lat > 7 && lat < 85 && lng > -170 && lng < -50) return 'North America';
+    if (lat > -56 && lat < 13 && lng > -95 && lng < -30) return 'South America';
+    if (lat > 34 && lat < 82 && lng > -25 && lng < 45) return 'Europe';
+    if (lat > -35 && lat < 38 && lng > -20 && lng < 52) return 'Africa';
+    if (lat > -10 && lat < 82 && lng > 25 && lng < 180) return 'Asia';
+    if (lat > -50 && lat < 0 && lng > 110 && lng < 180) return 'Oceania';
+    if (lat < -60) return 'Antarctica';
+  }
+  
+  return '';
+}
+
 function calculateCurrentAge(createdAt, originalAge) {
   if (!originalAge) return '';
   const ageNum = parseInt(originalAge, 10);
@@ -40,6 +79,23 @@ export default function App() {
   
   const [connections, setConnections] = useState(initialData);
   const [visitedPlaces, setVisitedPlaces] = useState(initialPlaces);
+
+  // Migration Effect: Auto-fill missing continents
+  useEffect(() => {
+    if (connections.length > 0) {
+      const needsUpdate = connections.some(c => !c.continent && (c.residence || c.origin));
+      if (needsUpdate) {
+        const updated = connections.map(c => {
+          if (!c.continent) {
+            return { ...c, continent: inferContinent(c) };
+          }
+          return c;
+        });
+        setConnections(updated);
+        persistToDisk(updated);
+      }
+    }
+  }, [connections]);
 
   // New Shared State
   const [hoveredPerson, setHoveredPerson] = useState(null);
@@ -123,15 +179,17 @@ export default function App() {
   const handleAddConnection = async (newPerson) => {
     // If LocationSearch already gave us coords, use them. Otherwise, geocode.
     let coords = newPerson.lat !== undefined ? { lat: newPerson.lat, lng: newPerson.lng } : null;
-    
+    let finalAddress = newPerson.residence || newPerson.origin;
+
     if (!coords) {
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(newPerson.residence || newPerson.origin)}`, {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(finalAddress)}`, {
           headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
         });
         const data = await res.json();
         if (data && data.length > 0) {
           coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+          finalAddress = data[0].display_name;
         }
       } catch (e) {
         console.error("Geocoding API failed", e);
@@ -142,12 +200,12 @@ export default function App() {
 
     const newConnection = {
       ...newPerson,
+      continent: inferContinent({ ...newPerson, lat: coords.lat, lng: coords.lng }) || newPerson.continent,
       lat: coords.lat,
       lng: coords.lng,
       id: Date.now(),
       createdAt: new Date().toISOString()
     };
-
     const updatedConnections = [...connections, newConnection];
     setConnections(updatedConnections);
     setShowModal(false);
@@ -158,12 +216,13 @@ export default function App() {
 
   const handleBulkImportSuccess = async (extractedPeople) => {
     setShowBulkImportModal(false);
-    
+
     // Geocode and add timestamps
     const processedPeople = [];
     for (const p of extractedPeople) {
       let coords = { lat: 0, lng: 0 };
-      const loc = p.residence || p.origin;
+      let loc = p.residence || p.origin;
+      let finalLoc = loc;
       if (loc) {
         try {
           const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(loc)}`, {
@@ -172,6 +231,7 @@ export default function App() {
           const data = await res.json();
           if (data && data.length > 0) {
             coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+            finalLoc = data[0].display_name;
           }
         } catch (e) {
           console.error("Geocoding API failed for", loc, e);
@@ -179,12 +239,12 @@ export default function App() {
       }
       processedPeople.push({
         ...p,
+        continent: inferContinent({ ...p, residence: finalLoc, lat: coords.lat, lng: coords.lng }) || p.continent,
         lat: coords.lat,
         lng: coords.lng,
         id: Date.now() + Math.floor(Math.random() * 10000),
         createdAt: new Date().toISOString()
-      });
-      // Sleep slightly to respect Nominatim API limits
+      });      // Sleep slightly to respect Nominatim API limits
       await new Promise(r => setTimeout(r, 1100));
     }
 
@@ -192,7 +252,6 @@ export default function App() {
     setConnections(updatedConnections);
     persistToDisk(updatedConnections);
   };
-
   const handleAddVisitedPlace = async (newPlace) => {
     const updatedPlaces = [...visitedPlaces, newPlace];
     setVisitedPlaces(updatedPlaces);
@@ -217,9 +276,17 @@ export default function App() {
       if (c.id === updatedPerson.id) {
         const computedAge = calculateCurrentAge(c.createdAt, c.age);
         const ageChanged = updatedPerson.age !== computedAge;
+        
+        // Auto-update continent if residence or lat/lng changed
+        const residenceChanged = updatedPerson.residence !== c.residence || 
+                                updatedPerson.lat !== c.lat || 
+                                updatedPerson.lng !== c.lng;
+        
+        const newContinent = residenceChanged ? inferContinent(updatedPerson) : updatedPerson.continent;
 
         return {
           ...updatedPerson,
+          continent: newContinent || updatedPerson.continent,
           age: ageChanged ? updatedPerson.age : c.age,
           createdAt: ageChanged ? new Date().toISOString() : c.createdAt
         };
