@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2, Info, MessageSquare } from 'lucide-react';
+import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2, Info, MessageSquare, Handshake } from 'lucide-react';
 import LocationSearch from './LocationSearch';
 
 export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
@@ -40,9 +40,38 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
     onDelete(person.id);
   };
 
+  const handleToggleCollaborator = () => {
+    const updated = { ...person, isCareerCollaborator: !person.isCareerCollaborator };
+    onUpdate(updated);
+  };
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()}>
+        {/* Top action buttons */}
+        <div style={{ position: 'absolute', top: '1rem', left: '1rem' }}>
+          <button 
+            onClick={handleToggleCollaborator}
+            title={person.isCareerCollaborator ? 'Remove Career Collaborator' : 'Mark as Career Collaborator'}
+            style={{ 
+              background: person.isCareerCollaborator ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255,255,255,0.05)',
+              border: person.isCareerCollaborator ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255,255,255,0.1)',
+              color: person.isCareerCollaborator ? '#FBBF24' : 'var(--text-muted)',
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+              transform: person.isCareerCollaborator ? 'scale(1.1)' : 'scale(1)',
+              boxShadow: person.isCareerCollaborator ? '0 0 16px rgba(251, 191, 36, 0.25)' : 'none'
+            }}
+          >
+            <Handshake size={18} />
+          </button>
+        </div>
         <div style={{ position: 'absolute', top: '1rem', right: '1rem', display: 'flex', gap: '0.5rem' }}>
           {!isEditing ? (
             <button className="btn-icon" onClick={() => setIsEditing(true)} title="Edit Profile">
@@ -94,7 +123,12 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
           ) : (
             <>
               <h2>{person.name} {person.age ? `(${person.age})` : ''}</h2>
-              <p style={{ color: 'var(--primary)', fontWeight: '500' }}>{person.career || 'Adventurer'}</p>
+              <p style={{ color: 'var(--primary)', fontWeight: '500', marginBottom: '4px' }}>{person.career || 'Adventurer'}</p>
+              {person.isCareerCollaborator && (
+                <span style={{ fontSize: '0.7rem', fontWeight: '600', padding: '3px 10px', borderRadius: '12px', background: 'rgba(251, 191, 36, 0.12)', color: '#FBBF24', border: '1px solid rgba(251, 191, 36, 0.3)', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '6px' }}>
+                  <Handshake size={11} /> Career Collaborator
+                </span>
+              )}
             </>
           )}
         </div>

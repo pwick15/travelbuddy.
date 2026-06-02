@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, User, MapPin, X, Briefcase, Phone, Info, Heart, Home, GraduationCap, Zap, AlertCircle, Bookmark, Quote } from 'lucide-react';
+import { Plus, User, MapPin, X, Briefcase, Phone, Info, Heart, Home, GraduationCap, Zap, AlertCircle, Bookmark, Quote, Handshake } from 'lucide-react';
 import LocationSearch from './LocationSearch';
 import './components.css';
 
@@ -21,6 +21,7 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
   const [coreMemory, setCoreMemory] = useState('');
   const [notes, setNotes] = useState('');
   const [rawExcerpt, setRawExcerpt] = useState('');
+  const [isCareerCollaborator, setIsCareerCollaborator] = useState(false);
   const [coordinates, setCoordinates] = useState(null); // { lat, lng }
 
   const handleSubmit = (e) => {
@@ -30,6 +31,7 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
       name, age, origin, residence, socials, career, hobbies, otherInfo,
       tripContext, superpower, currentChallenge, learnt, coreMemory,
       notes, rawExcerpt,
+      isCareerCollaborator,
       lat: coordinates?.lat,
       lng: coordinates?.lng
     });
@@ -37,6 +39,7 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
     setName(''); setAge(''); setOrigin(''); setResidence(''); setSocials(''); setCareer(''); setHobbies(''); setOtherInfo('');
     setTripContext(''); setSuperpower(''); setCurrentChallenge(''); setLearnt(''); setCoreMemory('');
     setNotes(''); setRawExcerpt('');
+    setIsCareerCollaborator(false);
     setCoordinates(null);
   };
 
@@ -120,6 +123,35 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
                 <GraduationCap size={16} className="input-icon" />
                 <input type="text" className="input-field with-icon" placeholder="e.g. About tea culture" value={learnt} onChange={e => setLearnt(e.target.value)} />
               </div>
+            </div>
+          </div>
+
+          <div className="form_section">
+            <h3 className="section-title">Relationship Focus</h3>
+            <div className="form-group" style={{ padding: '4px 0' }}>
+              <button
+                type="button"
+                onClick={() => setIsCareerCollaborator(!isCareerCollaborator)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '10px 16px',
+                  borderRadius: '12px',
+                  cursor: 'pointer',
+                  width: '100%',
+                  border: isCareerCollaborator ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255,255,255,0.1)',
+                  background: isCareerCollaborator ? 'rgba(251, 191, 36, 0.12)' : 'rgba(0,0,0,0.2)',
+                  color: isCareerCollaborator ? '#FBBF24' : 'var(--text-muted)',
+                  transition: 'all 0.25s ease',
+                  fontFamily: 'inherit',
+                  fontSize: '0.9rem',
+                  fontWeight: '500'
+                }}
+              >
+                <Handshake size={18} />
+                <span>{isCareerCollaborator ? 'Career Collaborator ✓' : 'Mark as Career Collaborator'}</span>
+              </button>
             </div>
           </div>
 

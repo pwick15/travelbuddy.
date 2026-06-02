@@ -45,6 +45,15 @@ export default function App() {
   const [hoveredPerson, setHoveredPerson] = useState(null);
   const [selectedPerson, setSelectedPerson] = useState(null);
   const [selectedCluster, setSelectedCluster] = useState(null);
+  
+  // Filtering State
+  const [filters, setFilters] = useState({
+    search: '',
+    isCareerCollaborator: false,
+    location: '',
+    career: '',
+    tripContext: ''
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -77,6 +86,35 @@ export default function App() {
       age: calculateCurrentAge(c.createdAt, c.age)
     }));
   }, [connections]);
+
+  const filteredConnections = useMemo(() => {
+    return computedConnections.filter(person => {
+      // 1. Search Query Filter
+      if (filters.search) {
+        const query = filters.search.toLowerCase();
+        const matchesName = person.name && person.name.toLowerCase().includes(query);
+        const matchesLocation = (person.residence && person.residence.toLowerCase().includes(query)) || 
+                                (person.origin && person.origin.toLowerCase().includes(query));
+        const matchesCareer = person.career && person.career.toLowerCase().includes(query);
+        const matchesNotes = person.notes && person.notes.toLowerCase().includes(query);
+        const matchesExcerpts = person.rawExcerpt && person.rawExcerpt.toLowerCase().includes(query);
+        
+        if (!matchesName && !matchesLocation && !matchesCareer && !matchesNotes && !matchesExcerpts) {
+          return false;
+        }
+      }
+
+      // 2. Career Collaborator Filter
+      if (filters.isCareerCollaborator && !person.isCareerCollaborator) return false;
+
+      // 3. Dropdown Filters
+      if (filters.location && person.residence !== filters.location && person.origin !== filters.location) return false;
+      if (filters.career && person.career !== filters.career) return false;
+      if (filters.tripContext && person.tripContext !== filters.tripContext) return false;
+
+      return true;
+    });
+  }, [computedConnections, filters]);
 
   const handleAddConnection = async (newPerson) => {
     // If LocationSearch already gave us coords, use them. Otherwise, geocode.
@@ -230,7 +268,10 @@ export default function App() {
     <div className="app-container">
       {viewMode === 'connections' && (
         <Sidebar 
-          people={computedConnections} 
+          people={filteredConnections}
+          allPeople={computedConnections}
+          filters={filters}
+          setFilters={setFilters}
           hoveredId={hoveredPerson?.id}
           onHover={setHoveredPerson}
           onClick={(person) => setSelectedPerson(person)}
@@ -241,7 +282,7 @@ export default function App() {
 
       <div className="globe-wrapper">
         <GlobeView
-          data={computedConnections}
+          data={filteredConnections}
           visitedPlaces={visitedPlaces}
           viewMode={viewMode}
           placesView={placesView}

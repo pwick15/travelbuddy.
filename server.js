@@ -115,12 +115,15 @@ app.post('/api/bulk-extract', async (req, res) => {
                 content: `You are a data extractor. The user will provide a block of text containing notes about one or multiple people they met.
                 Extract details for EACH person and return ONLY a JSON object with a single key "people" mapping to an array of objects.
                 Each object must have these keys:
-                name, age, career, origin (where from), residence (lives now), hobbies, socials, otherInfo, coreMemory, superpower, currentChallenge, learnt, tripContext, notes, rawExcerpt.
+                name, age, career, origin (where from), residence (lives now), hobbies, socials, otherInfo, coreMemory, superpower, currentChallenge, learnt, tripContext, notes, rawExcerpt, isPartner, isCollaborator, isCareerHelp.
                 
                 - "notes": Any out-of-scope details, quirks, funny observations, or extra info that doesn't fit the structured fields.
                 - "rawExcerpt": The specific sentence or sentences from the text that pertain to this person.
+                - "isPartner": Boolean. Set to true if the person is a current or potential business partner. Otherwise false.
+                - "isCollaborator": Boolean. Set to true if the person is a current or potential business collaborator/client/work connection. Otherwise false.
+                - "isCareerHelp": Boolean. Set to true if the person can help the user career-wise, mentor them, or connect them with job opportunities. Otherwise false.
                 
-                Unknown fields should be empty strings. Be inferential (e.g. if they "code React", career/superpower is "React Developer").`
+                Unknown fields should be empty strings (or false for booleans). Be inferential (e.g. if they "code React", career/superpower is "React Developer").`
             },
             { role: "user", content: text }
         ],

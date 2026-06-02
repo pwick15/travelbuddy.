@@ -87,11 +87,16 @@ async function extractWithAI(text) {
                     currentChallenge (what they are working through/need help with),
                     learnt (specific lesson or insight you got from them),
                     tripContext (the trip or life chapter this belongs to),
-                    notes (any additional context, quirks, funny observations, or details that do not fit into the specific fields. Put all out-of-scope information here).
+                    notes (any additional context, quirks, funny observations, or details that do not fit into the specific fields. Put all out-of-scope information here),
+                    isPartner, isCollaborator, isCareerHelp.
+                    
+                    - "isPartner": Boolean. Set to true if the person is a potential or current business partner. Otherwise false.
+                    - "isCollaborator": Boolean. Set to true if the person is a potential or current business collaborator/client/work connection. Otherwise false.
+                    - "isCareerHelp": Boolean. Set to true if the person can help career-wise, mentor the user, or connect them with job opportunities. Otherwise false.
                     
                     BE INFERENTIAL: If they are a "React pro", their superpower is "React Development". 
                     If they "taught me about tea", learnt is "Tea culture/ceremony".
-                    Unknown fields should be empty strings. Keep values concise.`
+                    Unknown fields should be empty strings (or false for booleans). Keep values concise.`
                 },
                 { role: "user", content: text }
             ],
