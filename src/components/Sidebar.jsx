@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { Search, User, ChevronLeft, ChevronRight, Filter, FilterX, MapPin, Briefcase, Bookmark, X, Check } from 'lucide-react';
+import { Search, User, ChevronLeft, ChevronRight, Filter, FilterX, MapPin, Briefcase, Bookmark, X, Check, Handshake, Heart, Globe } from 'lucide-react';
+
+const CONTINENTS = ['Africa', 'Antarctica', 'Asia', 'Europe', 'North America', 'Oceania', 'South America'];
 
 export default function Sidebar({ 
   people = [], 
@@ -44,9 +46,9 @@ export default function Sidebar({
   const isAnyFilterActive = useMemo(() => {
     return !!(
       filters.search || 
-      filters.isPartner || 
-      filters.isCollaborator || 
-      filters.isCareerHelp || 
+      filters.isCareerCollaborator || 
+      filters.isLifelongFriend ||
+      filters.continent ||
       filters.location || 
       filters.career || 
       filters.tripContext
@@ -56,9 +58,9 @@ export default function Sidebar({
   const handleResetFilters = () => {
     setFilters({
       search: '',
-      isPartner: false,
-      isCollaborator: false,
-      isCareerHelp: false,
+      isCareerCollaborator: false,
+      isLifelongFriend: false,
+      continent: '',
       location: '',
       career: '',
       tripContext: ''
@@ -140,60 +142,58 @@ export default function Sidebar({
                 <label style={{ fontSize: '0.75rem', fontWeight: '500', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>Relationship</label>
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                   <button 
-                    onClick={() => toggleRelationship('isPartner')}
+                    onClick={() => toggleRelationship('isCareerCollaborator')}
                     style={{ 
                       fontSize: '0.7rem', 
                       padding: '4px 8px', 
                       borderRadius: '12px', 
                       cursor: 'pointer',
                       border: '1px solid',
-                      background: filters.isPartner ? 'rgba(79, 70, 229, 0.25)' : 'transparent',
-                      color: filters.isPartner ? '#818CF8' : 'var(--text-muted)',
-                      borderColor: filters.isPartner ? '#818CF8' : 'rgba(255,255,255,0.15)',
+                      background: filters.isCareerCollaborator ? 'rgba(251, 191, 36, 0.25)' : 'transparent',
+                      color: filters.isCareerCollaborator ? '#FBBF24' : 'var(--text-muted)',
+                      borderColor: filters.isCareerCollaborator ? '#FBBF24' : 'rgba(255,255,255,0.15)',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '4px'
                     }}
                   >
-                    {filters.isPartner && <Check size={10} />} Partner
+                    {filters.isCareerCollaborator && <Check size={10} />} Career Collab
                   </button>
                   <button 
-                    onClick={() => toggleRelationship('isCollaborator')}
+                    onClick={() => toggleRelationship('isLifelongFriend')}
                     style={{ 
                       fontSize: '0.7rem', 
                       padding: '4px 8px', 
                       borderRadius: '12px', 
                       cursor: 'pointer',
                       border: '1px solid',
-                      background: filters.isCollaborator ? 'rgba(139, 92, 246, 0.25)' : 'transparent',
-                      color: filters.isCollaborator ? '#A78BFA' : 'var(--text-muted)',
-                      borderColor: filters.isCollaborator ? '#A78BFA' : 'rgba(255,255,255,0.15)',
+                      background: filters.isLifelongFriend ? 'rgba(239, 68, 68, 0.25)' : 'transparent',
+                      color: filters.isLifelongFriend ? '#F87171' : 'var(--text-muted)',
+                      borderColor: filters.isLifelongFriend ? '#F87171' : 'rgba(255,255,255,0.15)',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '4px'
                     }}
                   >
-                    {filters.isCollaborator && <Check size={10} />} Collaborator
-                  </button>
-                  <button 
-                    onClick={() => toggleRelationship('isCareerHelp')}
-                    style={{ 
-                      fontSize: '0.7rem', 
-                      padding: '4px 8px', 
-                      borderRadius: '12px', 
-                      cursor: 'pointer',
-                      border: '1px solid',
-                      background: filters.isCareerHelp ? 'rgba(16, 185, 129, 0.25)' : 'transparent',
-                      color: filters.isCareerHelp ? '#34D399' : 'var(--text-muted)',
-                      borderColor: filters.isCareerHelp ? '#34D399' : 'rgba(255,255,255,0.15)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px'
-                    }}
-                  >
-                    {filters.isCareerHelp && <Check size={10} />} Career Help
+                    {filters.isLifelongFriend && <Check size={10} />} Lifelong Friend
                   </button>
                 </div>
+              </div>
+
+              {/* Continent Select Dropdown */}
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: '500', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
+                  <Globe size={12} /> Continent
+                </label>
+                <select 
+                  className="input-field" 
+                  style={{ padding: '6px 10px', fontSize: '0.8rem', background: 'rgba(0,0,0,0.3)' }}
+                  value={filters.continent}
+                  onChange={(e) => setFilters(prev => ({ ...prev, continent: e.target.value }))}
+                >
+                  <option value="">All Continents</option>
+                  {CONTINENTS.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
               </div>
 
               {/* Location Select Dropdown */}
@@ -280,9 +280,8 @@ export default function Sidebar({
                         <div style={{ fontWeight: '500', fontSize: '1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{person.name}</div>
                         {/* Tag Indicators */}
                         <div style={{ display: 'flex', gap: '4px' }}>
-                          {person.isPartner && <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#818CF8' }} title="Business Partner" />}
-                          {person.isCollaborator && <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#A78BFA' }} title="Collaborator" />}
-                          {person.isCareerHelp && <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#34D399' }} title="Career Help" />}
+                          {person.isCareerCollaborator && <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#FBBF24' }} title="Career Collaborator" />}
+                          {person.isLifelongFriend && <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#F87171' }} title="Lifelong Friend" />}
                         </div>
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

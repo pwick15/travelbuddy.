@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2, Info, MessageSquare, Handshake } from 'lucide-react';
+import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2, Info, MessageSquare, Handshake, Globe } from 'lucide-react';
 import LocationSearch from './LocationSearch';
+
+const CONTINENTS = ['Africa', 'Antarctica', 'Asia', 'Europe', 'North America', 'Oceania', 'South America'];
 
 export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -45,11 +47,16 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
     onUpdate(updated);
   };
 
+  const handleToggleLifelongFriend = () => {
+    const updated = { ...person, isLifelongFriend: !person.isLifelongFriend };
+    onUpdate(updated);
+  };
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()}>
         {/* Top action buttons */}
-        <div style={{ position: 'absolute', top: '1rem', left: '1rem' }}>
+        <div style={{ position: 'absolute', top: '1rem', left: '1rem', display: 'flex', gap: '0.5rem' }}>
           <button 
             onClick={handleToggleCollaborator}
             title={person.isCareerCollaborator ? 'Remove Career Collaborator' : 'Mark as Career Collaborator'}
@@ -70,6 +77,27 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
             }}
           >
             <Handshake size={18} />
+          </button>
+          <button 
+            onClick={handleToggleLifelongFriend}
+            title={person.isLifelongFriend ? 'Remove Lifelong Friend' : 'Mark as Lifelong Friend'}
+            style={{ 
+              background: person.isLifelongFriend ? 'rgba(239, 68, 68, 0.15)' : 'rgba(255,255,255,0.05)',
+              border: person.isLifelongFriend ? '1px solid rgba(239, 68, 68, 0.4)' : '1px solid rgba(255,255,255,0.1)',
+              color: person.isLifelongFriend ? '#F87171' : 'var(--text-muted)',
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+              transform: person.isLifelongFriend ? 'scale(1.1)' : 'scale(1)',
+              boxShadow: person.isLifelongFriend ? '0 0 16px rgba(239, 68, 68, 0.25)' : 'none'
+            }}
+          >
+            <Heart size={18} />
           </button>
         </div>
         <div style={{ position: 'absolute', top: '1rem', right: '1rem', display: 'flex', gap: '0.5rem' }}>
@@ -124,11 +152,18 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
             <>
               <h2>{person.name} {person.age ? `(${person.age})` : ''}</h2>
               <p style={{ color: 'var(--primary)', fontWeight: '500', marginBottom: '4px' }}>{person.career || 'Adventurer'}</p>
-              {person.isCareerCollaborator && (
-                <span style={{ fontSize: '0.7rem', fontWeight: '600', padding: '3px 10px', borderRadius: '12px', background: 'rgba(251, 191, 36, 0.12)', color: '#FBBF24', border: '1px solid rgba(251, 191, 36, 0.3)', display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '6px' }}>
-                  <Handshake size={11} /> Career Collaborator
-                </span>
-              )}
+              <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', marginTop: '6px', flexWrap: 'wrap' }}>
+                {person.isCareerCollaborator && (
+                  <span style={{ fontSize: '0.7rem', fontWeight: '600', padding: '3px 10px', borderRadius: '12px', background: 'rgba(251, 191, 36, 0.12)', color: '#FBBF24', border: '1px solid rgba(251, 191, 36, 0.3)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <Handshake size={11} /> Career Collaborator
+                  </span>
+                )}
+                {person.isLifelongFriend && (
+                  <span style={{ fontSize: '0.7rem', fontWeight: '600', padding: '3px 10px', borderRadius: '12px', background: 'rgba(239, 68, 68, 0.12)', color: '#F87171', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <Heart size={11} /> Lifelong Friend
+                  </span>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -143,6 +178,17 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
             type="location"
             editedValue={editedPerson.residence}
             onChange={handleLocationChange}
+          />
+          <DetailItem 
+            icon={<Globe size={18} />} 
+            label="Continent" 
+            value={person.continent} 
+            isEditing={isEditing}
+            name="continent"
+            type="select"
+            options={CONTINENTS}
+            editedValue={editedPerson.continent}
+            onChange={handleChange}
           />
           <DetailItem 
             icon={<MapPin size={18} />} 
@@ -293,7 +339,7 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
   );
 }
 
-function DetailItem({ icon, label, value, isEditing, name, type, editedValue, onChange }) {
+function DetailItem({ icon, label, value, isEditing, name, type, editedValue, onChange, options }) {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px' }}>
@@ -302,6 +348,17 @@ function DetailItem({ icon, label, value, isEditing, name, type, editedValue, on
       {isEditing ? (
         type === 'location' ? (
           <LocationSearch value={editedValue} onChange={onChange} />
+        ) : type === 'select' ? (
+          <select 
+            name={name}
+            className="input-field"
+            value={editedValue || ''}
+            onChange={onChange}
+            style={{ fontSize: '0.85rem', padding: '6px 10px', width: '100%', appearance: 'none' }}
+          >
+            <option value="">Select...</option>
+            {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+          </select>
         ) : (
           <input 
             name={name}

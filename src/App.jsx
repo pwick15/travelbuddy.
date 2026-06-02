@@ -50,6 +50,8 @@ export default function App() {
   const [filters, setFilters] = useState({
     search: '',
     isCareerCollaborator: false,
+    isLifelongFriend: false,
+    continent: '',
     location: '',
     career: '',
     tripContext: ''
@@ -104,10 +106,12 @@ export default function App() {
         }
       }
 
-      // 2. Career Collaborator Filter
+      // 2. Relationship Filters
       if (filters.isCareerCollaborator && !person.isCareerCollaborator) return false;
+      if (filters.isLifelongFriend && !person.isLifelongFriend) return false;
 
       // 3. Dropdown Filters
+      if (filters.continent && person.continent !== filters.continent) return false;
       if (filters.location && person.residence !== filters.location && person.origin !== filters.location) return false;
       if (filters.career && person.career !== filters.career) return false;
       if (filters.tripContext && person.tripContext !== filters.tripContext) return false;

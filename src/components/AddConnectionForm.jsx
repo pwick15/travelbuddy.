@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { Plus, User, MapPin, X, Briefcase, Phone, Info, Heart, Home, GraduationCap, Zap, AlertCircle, Bookmark, Quote, Handshake, MessageSquare } from 'lucide-react';
+import { Plus, User, MapPin, X, Briefcase, Phone, Info, Heart, Home, GraduationCap, Zap, AlertCircle, Bookmark, Quote, Handshake, MessageSquare, Globe } from 'lucide-react';
 import LocationSearch from './LocationSearch';
 import './components.css';
+
+const CONTINENTS = ['Africa', 'Antarctica', 'Asia', 'Europe', 'North America', 'Oceania', 'South America'];
 
 export default function AddConnectionForm({ onAddConnection, onClose }) {
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [origin, setOrigin] = useState('');
   const [residence, setResidence] = useState('');
+  const [continent, setContinent] = useState('');
   const [socials, setSocials] = useState('');
   const [career, setCareer] = useState('');
   const [hobbies, setHobbies] = useState('');
@@ -22,24 +25,27 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
   const [notes, setNotes] = useState('');
   const [rawExcerpt, setRawExcerpt] = useState('');
   const [isCareerCollaborator, setIsCareerCollaborator] = useState(false);
+  const [isLifelongFriend, setIsLifelongFriend] = useState(false);
   const [coordinates, setCoordinates] = useState(null); // { lat, lng }
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name || (!residence && !origin)) return;
     onAddConnection({ 
-      name, age, origin, residence, socials, career, hobbies, otherInfo,
+      name, age, origin, residence, continent, socials, career, hobbies, otherInfo,
       tripContext, superpower, currentChallenge, learnt, coreMemory,
       notes, rawExcerpt,
       isCareerCollaborator,
+      isLifelongFriend,
       lat: coordinates?.lat,
       lng: coordinates?.lng
     });
     // Reset all
-    setName(''); setAge(''); setOrigin(''); setResidence(''); setSocials(''); setCareer(''); setHobbies(''); setOtherInfo('');
+    setName(''); setAge(''); setOrigin(''); setResidence(''); setContinent(''); setSocials(''); setCareer(''); setHobbies(''); setOtherInfo('');
     setTripContext(''); setSuperpower(''); setCurrentChallenge(''); setLearnt(''); setCoreMemory('');
     setNotes(''); setRawExcerpt('');
     setIsCareerCollaborator(false);
+    setIsLifelongFriend(false);
     setCoordinates(null);
   };
 
@@ -76,17 +82,33 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
                 </div>
               </div>
               <div className="flex-1">
-                <label className="form-label">Lives in (Marker location)</label>
-                <div style={{ marginTop: '4px' }}>
-                  <LocationSearch 
-                    value={residence} 
-                    placeholder="Search city/country..."
-                    onChange={(loc) => {
-                      setResidence(loc.name);
-                      setCoordinates({ lat: loc.lat, lng: loc.lng });
-                    }} 
-                  />
+                <label className="form-label">Continent</label>
+                <div className="input-wrapper">
+                  <Globe size={16} className="input-icon" />
+                  <select 
+                    className="input-field with-icon" 
+                    value={continent} 
+                    onChange={e => setContinent(e.target.value)}
+                    style={{ appearance: 'none' }}
+                  >
+                    <option value="">Select Continent...</option>
+                    {CONTINENTS.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
                 </div>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Lives in (Marker location)</label>
+              <div style={{ marginTop: '4px' }}>
+                <LocationSearch 
+                  value={residence} 
+                  placeholder="Search city/country..."
+                  onChange={(loc) => {
+                    setResidence(loc.name);
+                    setCoordinates({ lat: loc.lat, lng: loc.lng });
+                  }} 
+                />
               </div>
             </div>
             
@@ -128,29 +150,52 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
 
           <div className="form_section">
             <h3 className="section-title">Relationship Focus</h3>
-            <div className="form-group" style={{ padding: '4px 0' }}>
+            <div className="form-group" style={{ display: 'flex', gap: '10px' }}>
               <button
                 type="button"
                 onClick={() => setIsCareerCollaborator(!isCareerCollaborator)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
-                  padding: '10px 16px',
+                  gap: '8px',
+                  padding: '10px 12px',
                   borderRadius: '12px',
                   cursor: 'pointer',
-                  width: '100%',
+                  flex: 1,
                   border: isCareerCollaborator ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255,255,255,0.1)',
                   background: isCareerCollaborator ? 'rgba(251, 191, 36, 0.12)' : 'rgba(0,0,0,0.2)',
                   color: isCareerCollaborator ? '#FBBF24' : 'var(--text-muted)',
                   transition: 'all 0.25s ease',
                   fontFamily: 'inherit',
-                  fontSize: '0.9rem',
+                  fontSize: '0.85rem',
                   fontWeight: '500'
                 }}
               >
                 <Handshake size={18} />
-                <span>{isCareerCollaborator ? 'Career Collaborator ✓' : 'Mark as Career Collaborator'}</span>
+                <span>{isCareerCollaborator ? 'Career Collab ✓' : 'Career Collab'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsLifelongFriend(!isLifelongFriend)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '10px 12px',
+                  borderRadius: '12px',
+                  cursor: 'pointer',
+                  flex: 1,
+                  border: isLifelongFriend ? '1px solid rgba(239, 68, 68, 0.4)' : '1px solid rgba(255,255,255,0.1)',
+                  background: isLifelongFriend ? 'rgba(239, 68, 68, 0.12)' : 'rgba(0,0,0,0.2)',
+                  color: isLifelongFriend ? '#F87171' : 'var(--text-muted)',
+                  transition: 'all 0.25s ease',
+                  fontFamily: 'inherit',
+                  fontSize: '0.85rem',
+                  fontWeight: '500'
+                }}
+              >
+                <Heart size={18} />
+                <span>{isLifelongFriend ? 'Lifelong Friend ✓' : 'Lifelong Friend'}</span>
               </button>
             </div>
           </div>
