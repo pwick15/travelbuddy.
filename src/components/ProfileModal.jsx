@@ -192,8 +192,9 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
             value={person.origin} 
             isEditing={isEditing}
             name="origin"
+            type="location"
             editedValue={editedPerson.origin}
-            onChange={handleChange}
+            onChange={(loc) => setEditedPerson(prev => ({ ...prev, origin: loc.name }))}
           />
           <DetailItem 
             icon={<Heart size={18} />} 

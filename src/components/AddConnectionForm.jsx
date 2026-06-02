@@ -72,10 +72,13 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
 
             <div className="form-group row">
               <div className="flex-1">
-                <label className="form-label">From</label>
-                <div className="input-wrapper">
-                  <MapPin size={16} className="input-icon" />
-                  <input type="text" className="input-field with-icon" placeholder="Berlin" value={origin} onChange={e => setOrigin(e.target.value)} />
+                <label className="form-label">From (Origin)</label>
+                <div style={{ marginTop: '4px' }}>
+                  <LocationSearch 
+                    value={origin} 
+                    placeholder="Search city/country..."
+                    onChange={(loc) => setOrigin(loc.name)} 
+                  />
                 </div>
               </div>
             </div>
