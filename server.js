@@ -3,6 +3,10 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import OpenAI from 'openai';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,6 +19,12 @@ app.use(express.json());
 
 const CONNECTIONS_FILE = path.join(__dirname, 'src', 'data', 'connections.json');
 const VISITED_FILE = path.join(__dirname, 'src', 'data', 'visited.json');
+
+const XAI_API_KEY = process.env.XAI_API_KEY || process.env.xai_api_key;
+const xai = XAI_API_KEY ? new OpenAI({ 
+    apiKey: XAI_API_KEY,
+    baseURL: "https://api.x.ai/v1"
+}) : null;
 
 function cleanConnection(c) {
   const cleaned = { ...c };
@@ -82,6 +92,50 @@ app.post('/api/save-visited', (req, res) => {
   } catch (error) {
     console.error('❌ Failed to save visited places:', error);
     res.status(500).json({ error: 'Failed to save data to disk.' });
+  }
+});
+
+app.post('/api/bulk-extract', async (req, res) => {
+  try {
+    if (!xai) {
+      return res.status(500).json({ error: 'xAI API key missing on server.' });
+    }
+
+    const { text } = req.body;
+    if (!text) {
+      return res.status(400).json({ error: 'No text provided.' });
+    }
+
+    console.log('🤖 Bulk extracting data via xAI...');
+    const response = await xai.chat.completions.create({
+        model: "grok-4.3",
+        messages: [
+            {
+                role: "system",
+                content: `You are a data extractor. The user will provide a block of text containing notes about one or multiple people they met.
+                Extract details for EACH person and return ONLY a JSON object with a single key "people" mapping to an array of objects.
+                Each object must have these keys:
+                name, age, career, origin (where from), residence (lives now), hobbies, socials, otherInfo, coreMemory, superpower, currentChallenge, learnt, tripContext, notes, rawExcerpt.
+                
+                - "notes": Any out-of-scope details, quirks, funny observations, or extra info that doesn't fit the structured fields.
+                - "rawExcerpt": The specific sentence or sentences from the text that pertain to this person.
+                
+                Unknown fields should be empty strings. Be inferential (e.g. if they "code React", career/superpower is "React Developer").`
+            },
+            { role: "user", content: text }
+        ],
+        response_format: { type: "json_object" }
+    });
+
+    const parsed = JSON.parse(response.choices[0].message.content);
+    if (!parsed.people || !Array.isArray(parsed.people)) {
+      throw new Error("Invalid format returned from AI.");
+    }
+
+    res.json({ people: parsed.people });
+  } catch (error) {
+    console.error('❌ Bulk extraction failed:', error);
+    res.status(500).json({ error: 'Failed to extract data via AI.' });
   }
 });
 

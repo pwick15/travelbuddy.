@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2 } from 'lucide-react';
+import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2, Info, MessageSquare } from 'lucide-react';
 import LocationSearch from './LocationSearch';
 
 export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
@@ -185,6 +185,44 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
             </div>
           )}
         </div>
+
+        {(person.notes || isEditing) && (
+        <div className="info-section" style={{ marginTop: '1rem' }}>
+          <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}><Info size={16} /> Notes</h4>
+          {isEditing ? (
+            <textarea 
+              name="notes"
+              className="input-field" 
+              value={editedPerson.notes || ''} 
+              onChange={handleChange}
+              rows={3}
+            />
+          ) : (
+            <div style={{ background: 'rgba(255,255,255,0.05)', padding: '1rem', borderRadius: '12px' }}>
+              <p style={{ fontSize: '0.9rem', whiteSpace: 'pre-wrap' }}>{person.notes}</p>
+            </div>
+          )}
+        </div>
+        )}
+
+        {(person.rawExcerpt || isEditing) && (
+        <div className="info-section" style={{ marginTop: '1rem' }}>
+          <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}><MessageSquare size={16} /> Raw Excerpt</h4>
+          {isEditing ? (
+            <textarea 
+              name="rawExcerpt"
+              className="input-field" 
+              value={editedPerson.rawExcerpt || ''} 
+              onChange={handleChange}
+              rows={4}
+            />
+          ) : (
+            <div style={{ background: 'rgba(59, 130, 246, 0.1)', borderLeft: '4px solid #3B82F6', padding: '1rem', borderRadius: '0 12px 12px 0', fontStyle: 'italic' }}>
+              <p style={{ fontSize: '0.85rem', color: '#93C5FD', whiteSpace: 'pre-wrap' }}>"{person.rawExcerpt}"</p>
+            </div>
+          )}
+        </div>
+        )}
 
         {isEditing && (
           <div style={{ marginTop: '2rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'center' }}>

@@ -19,6 +19,8 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
   const [currentChallenge, setCurrentChallenge] = useState('');
   const [learnt, setLearnt] = useState('');
   const [coreMemory, setCoreMemory] = useState('');
+  const [notes, setNotes] = useState('');
+  const [rawExcerpt, setRawExcerpt] = useState('');
   const [coordinates, setCoordinates] = useState(null); // { lat, lng }
 
   const handleSubmit = (e) => {
@@ -27,12 +29,14 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
     onAddConnection({ 
       name, age, origin, residence, socials, career, hobbies, otherInfo,
       tripContext, superpower, currentChallenge, learnt, coreMemory,
+      notes, rawExcerpt,
       lat: coordinates?.lat,
       lng: coordinates?.lng
     });
     // Reset all
     setName(''); setAge(''); setOrigin(''); setResidence(''); setSocials(''); setCareer(''); setHobbies(''); setOtherInfo('');
     setTripContext(''); setSuperpower(''); setCurrentChallenge(''); setLearnt(''); setCoreMemory('');
+    setNotes(''); setRawExcerpt('');
     setCoordinates(null);
   };
 
@@ -148,6 +152,34 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
                         placeholder="Snippet of the interaction..." 
                         value={coreMemory} 
                         onChange={e => setCoreMemory(e.target.value)} 
+                    />
+                </div>
+            </div>
+
+            <div className="form-group">
+                <label className="form-label">Notes (Ad-hoc info)</label>
+                <div className="input-wrapper">
+                    <Info size={16} className="input-icon" style={{ top: '12px' }} />
+                    <textarea 
+                        className="input-field with-icon" 
+                        style={{ minHeight: '80px', paddingTop: '10px' }}
+                        placeholder="Quirks, observations, random context..." 
+                        value={notes} 
+                        onChange={e => setNotes(e.target.value)} 
+                    />
+                </div>
+            </div>
+
+            <div className="form-group">
+                <label className="form-label">Raw Excerpt</label>
+                <div className="input-wrapper">
+                    <Quote size={16} className="input-icon" style={{ top: '12px' }} />
+                    <textarea 
+                        className="input-field with-icon" 
+                        style={{ minHeight: '80px', paddingTop: '10px' }}
+                        placeholder="Raw message or text excerpt..." 
+                        value={rawExcerpt} 
+                        onChange={e => setRawExcerpt(e.target.value)} 
                     />
                 </div>
             </div>

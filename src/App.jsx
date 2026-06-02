@@ -6,6 +6,7 @@ import ProfileModal from './components/ProfileModal';
 import AddConnectionForm from './components/AddConnectionForm';
 import AddVisitedPlaceForm from './components/AddVisitedPlaceForm';
 import GroupPicker from './components/GroupPicker';
+import BulkImportModal from './components/BulkImportModal';
 import initialData from './data/connections.json';
 import initialPlaces from './data/visited.json';
 import './components/components.css';
@@ -34,6 +35,7 @@ export default function App() {
   const [placesView, setPlacesView] = useState('cities'); // 'cities' | 'countries'
   const [showModal, setShowModal] = useState(false);
   const [showPlacesModal, setShowPlacesModal] = useState(false);
+  const [showBulkImportModal, setShowBulkImportModal] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   
   const [connections, setConnections] = useState(initialData);
@@ -109,6 +111,43 @@ export default function App() {
     setShowModal(false);
 
     // Save to disk
+    persistToDisk(updatedConnections);
+  };
+
+  const handleBulkImportSuccess = async (extractedPeople) => {
+    setShowBulkImportModal(false);
+    
+    // Geocode and add timestamps
+    const processedPeople = [];
+    for (const p of extractedPeople) {
+      let coords = { lat: 0, lng: 0 };
+      const loc = p.residence || p.origin;
+      if (loc) {
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(loc)}`, {
+            headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
+          });
+          const data = await res.json();
+          if (data && data.length > 0) {
+            coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+          }
+        } catch (e) {
+          console.error("Geocoding API failed for", loc, e);
+        }
+      }
+      processedPeople.push({
+        ...p,
+        lat: coords.lat,
+        lng: coords.lng,
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        createdAt: new Date().toISOString()
+      });
+      // Sleep slightly to respect Nominatim API limits
+      await new Promise(r => setTimeout(r, 1100));
+    }
+
+    const updatedConnections = [...connections, ...processedPeople];
+    setConnections(updatedConnections);
     persistToDisk(updatedConnections);
   };
 
@@ -243,7 +282,12 @@ export default function App() {
           )}
         </div>
 
-        <div className="add-button-container">
+        <div className="add-button-container" style={{ display: 'flex', gap: '8px' }}>
+          {viewMode === 'connections' && (
+            <button className="btn" style={{ background: 'var(--surface)', color: 'white' }} onClick={() => setShowBulkImportModal(true)}>
+               Bulk Import
+            </button>
+          )}
           <button className="btn add-btn" onClick={() => viewMode === 'connections' ? setShowModal(true) : setShowPlacesModal(true)}>
              <Plus size={20} /> Add {viewMode === 'connections' ? 'Connection' : 'Place'}
           </button>
@@ -277,6 +321,12 @@ export default function App() {
         <AddVisitedPlaceForm
           onAddPlace={handleAddVisitedPlace}
           onClose={() => setShowPlacesModal(false)}
+        />
+      )}
+      {showBulkImportModal && (
+        <BulkImportModal
+          onClose={() => setShowBulkImportModal(false)}
+          onImportSuccess={handleBulkImportSuccess}
         />
       )}
     </div>

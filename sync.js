@@ -86,7 +86,8 @@ async function extractWithAI(text) {
                     superpower (their unique skill or how they can help - infer from career/story),
                     currentChallenge (what they are working through/need help with),
                     learnt (specific lesson or insight you got from them),
-                    tripContext (the trip or life chapter this belongs to).
+                    tripContext (the trip or life chapter this belongs to),
+                    notes (any additional context, quirks, funny observations, or details that do not fit into the specific fields. Put all out-of-scope information here).
                     
                     BE INFERENTIAL: If they are a "React pro", their superpower is "React Development". 
                     If they "taught me about tea", learnt is "Tea culture/ceremony".
@@ -241,6 +242,7 @@ async function syncConnections() {
             id: Date.now() + Math.floor(Math.random() * 1000),
             discordMsgId: msg.id,
             createdAt,
+            rawExcerpt: msg.content,
             ...extracted,
             lat: coords.lat,
             lng: coords.lng
