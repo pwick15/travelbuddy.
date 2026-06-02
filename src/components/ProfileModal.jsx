@@ -163,6 +163,15 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
             onChange={handleChange}
           />
           <DetailItem 
+            icon={<MessageSquare size={18} />} 
+            label="Contact / Socials" 
+            value={person.socials} 
+            isEditing={isEditing}
+            name="socials"
+            editedValue={editedPerson.socials}
+            onChange={handleChange}
+          />
+          <DetailItem 
             icon={<GraduationCap size={18} />} 
             label="Learnt" 
             value={person.learnt} 

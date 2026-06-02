@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, User, MapPin, X, Briefcase, Phone, Info, Heart, Home, GraduationCap, Zap, AlertCircle, Bookmark, Quote, Handshake } from 'lucide-react';
+import { Plus, User, MapPin, X, Briefcase, Phone, Info, Heart, Home, GraduationCap, Zap, AlertCircle, Bookmark, Quote, Handshake, MessageSquare } from 'lucide-react';
 import LocationSearch from './LocationSearch';
 import './components.css';
 
@@ -159,10 +159,10 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
             <h3 className="section-title">Metadata</h3>
             <div className="form-group row">
                 <div className="flex-1">
-                    <label className="form-label">Socials</label>
+                    <label className="form-label">Contact / Socials</label>
                     <div className="input-wrapper">
-                        <Phone size={16} className="input-icon" />
-                        <input type="text" className="input-field with-icon" placeholder="IG / WhatsApp" value={socials} onChange={e => setSocials(e.target.value)} />
+                        <MessageSquare size={16} className="input-icon" />
+                        <input type="text" className="input-field with-icon" placeholder="IG / WhatsApp / Email" value={socials} onChange={e => setSocials(e.target.value)} />
                     </div>
                 </div>
                 <div className="flex-1">
