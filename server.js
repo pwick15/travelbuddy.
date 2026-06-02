@@ -16,6 +16,42 @@ app.use(express.json());
 const CONNECTIONS_FILE = path.join(__dirname, 'src', 'data', 'connections.json');
 const VISITED_FILE = path.join(__dirname, 'src', 'data', 'visited.json');
 
+function cleanConnection(c) {
+  const cleaned = { ...c };
+  delete cleaned.__threeObjPoint;
+  delete cleaned.people;
+  delete cleaned.clusterSize;
+  delete cleaned.isCluster;
+  delete cleaned.isClusterMember;
+  return cleaned;
+}
+
+app.get('/api/connections', (req, res) => {
+  try {
+    if (!fs.existsSync(CONNECTIONS_FILE)) {
+      return res.json([]);
+    }
+    const data = fs.readFileSync(CONNECTIONS_FILE, 'utf8');
+    res.json(JSON.parse(data || '[]'));
+  } catch (error) {
+    console.error('❌ Failed to read connections:', error);
+    res.status(500).json({ error: 'Failed to read data from disk.' });
+  }
+});
+
+app.get('/api/visited', (req, res) => {
+  try {
+    if (!fs.existsSync(VISITED_FILE)) {
+      return res.json([]);
+    }
+    const data = fs.readFileSync(VISITED_FILE, 'utf8');
+    res.json(JSON.parse(data || '[]'));
+  } catch (error) {
+    console.error('❌ Failed to read visited places:', error);
+    res.status(500).json({ error: 'Failed to read data from disk.' });
+  }
+});
+
 app.post('/api/save', (req, res) => {
   try {
     const data = req.body;
@@ -23,7 +59,8 @@ app.post('/api/save', (req, res) => {
       return res.status(400).json({ error: 'Invalid data format. Expected an array.' });
     }
 
-    fs.writeFileSync(CONNECTIONS_FILE, JSON.stringify(data, null, 2));
+    const cleanedData = data.map(cleanConnection);
+    fs.writeFileSync(CONNECTIONS_FILE, JSON.stringify(cleanedData, null, 2));
     console.log('✅ connections.json updated successfully.');
     res.json({ success: true });
   } catch (error) {

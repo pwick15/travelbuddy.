@@ -11,10 +11,23 @@ const __dirname = path.dirname(__filename);
 
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
 const CHANNEL_ID = process.env.DISCORD_CHANNEL_ID;
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const XAI_API_KEY = process.env.XAI_API_KEY || process.env.xai_api_key;
 const CONNECTIONS_FILE = path.join(__dirname, 'src', 'data', 'connections.json');
 
-const openai = OPENAI_API_KEY ? new OpenAI({ apiKey: OPENAI_API_KEY }) : null;
+const xai = XAI_API_KEY ? new OpenAI({ 
+    apiKey: XAI_API_KEY,
+    baseURL: "https://api.x.ai/v1"
+}) : null;
+
+function cleanConnection(c) {
+    const cleaned = { ...c };
+    delete cleaned.__threeObjPoint;
+    delete cleaned.people;
+    delete cleaned.clusterSize;
+    delete cleaned.isCluster;
+    delete cleaned.isClusterMember;
+    return cleaned;
+}
 
 // Geocoder mock logic identical to frontend
 const MOCK_GEOCODE_DB = {
@@ -53,17 +66,17 @@ async function fetchDiscordMessages() {
 }
 
 /**
- * Extract connection info from casual text using OpenAI
+ * Extract connection info from casual text using xAI Grok
  */
 async function extractWithAI(text) {
-    if (!openai) {
-        console.warn("⚠️ OpenAI API key missing, skipping AI extraction.");
+    if (!xai) {
+        console.warn("⚠️ xAI API key missing, skipping AI extraction.");
         return null;
     }
 
     try {
-        const response = await openai.chat.completions.create({
-            model: "gpt-4o-mini",
+        const response = await xai.chat.completions.create({
+            model: "grok-4.3",
             messages: [
                 {
                     role: "system",
@@ -132,7 +145,14 @@ async function syncConnections() {
         // file doesn't exist or is empty
     }
 
-    const manualConnections = existingConnections.filter(c => !c.discordMsgId);
+    const manualConnections = existingConnections.filter(c => !c.discordMsgId).map(c => {
+        const cleaned = cleanConnection(c);
+        if (!cleaned.createdAt) {
+            const timestamp = (cleaned.id && cleaned.id > 1000000000000) ? cleaned.id : Date.now();
+            cleaned.createdAt = new Date(timestamp).toISOString();
+        }
+        return cleaned;
+    });
     const oldDiscordMap = new Map(existingConnections.filter(c => c.discordMsgId).map(c => [c.discordMsgId, c]));
 
     let newDiscordConnections = [];
@@ -153,7 +173,11 @@ async function syncConnections() {
         const oldEntry = oldDiscordMap.get(msg.id);
         if (oldEntry) {
             console.log(`✅ Message ${msg.id} already exists in local data. Skipping extraction to save AI costs and preserve manual edits.`);
-            newDiscordConnections.push(oldEntry);
+            const cleanedEntry = cleanConnection(oldEntry);
+            if (!cleanedEntry.createdAt) {
+                cleanedEntry.createdAt = msg.timestamp || new Date(Number((BigInt(msg.id) >> 22n) + 1420070400000n)).toISOString();
+            }
+            newDiscordConnections.push(cleanedEntry);
             continue;
         }
 
@@ -167,8 +191,8 @@ async function syncConnections() {
         }
 
         // If not pipe or pipe failed, try AI
-        if (!extracted && openai) {
-            console.log(`🤖 Using AI to extract...`);
+        if (!extracted && xai) {
+            console.log(`🤖 Using xAI to extract...`);
             extracted = await extractWithAI(msg.content);
         }
 
@@ -212,9 +236,11 @@ async function syncConnections() {
 
         if (!coords) coords = { lat: 0, lng: 0 };
 
+        const createdAt = msg.timestamp || new Date(Number((BigInt(msg.id) >> 22n) + 1420070400000n)).toISOString();
         newDiscordConnections.push({
             id: Date.now() + Math.floor(Math.random() * 1000),
             discordMsgId: msg.id,
+            createdAt,
             ...extracted,
             lat: coords.lat,
             lng: coords.lng

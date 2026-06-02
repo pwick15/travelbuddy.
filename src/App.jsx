@@ -10,6 +10,25 @@ import initialData from './data/connections.json';
 import initialPlaces from './data/visited.json';
 import './components/components.css';
 
+function calculateCurrentAge(createdAt, originalAge) {
+  if (!originalAge) return '';
+  const ageNum = parseInt(originalAge, 10);
+  if (isNaN(ageNum)) return originalAge.toString();
+  if (!createdAt) return originalAge.toString();
+
+  const created = new Date(createdAt);
+  const now = new Date();
+  
+  let yearsDiff = now.getFullYear() - created.getFullYear();
+  
+  const monthDiff = now.getMonth() - created.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < created.getDate())) {
+    yearsDiff--;
+  }
+  
+  return (ageNum + Math.max(0, yearsDiff)).toString();
+}
+
 export default function App() {
   const [viewMode, setViewMode] = useState('connections'); // 'connections' | 'places'
   const [placesView, setPlacesView] = useState('cities'); // 'cities' | 'countries'
@@ -24,6 +43,38 @@ export default function App() {
   const [hoveredPerson, setHoveredPerson] = useState(null);
   const [selectedPerson, setSelectedPerson] = useState(null);
   const [selectedCluster, setSelectedCluster] = useState(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const res = await fetch('http://localhost:3001/api/connections');
+        if (res.ok) {
+          const data = await res.json();
+          setConnections(data);
+        }
+      } catch (err) {
+        console.warn('Failed to fetch connections from server, using initialData', err);
+      }
+
+      try {
+        const res = await fetch('http://localhost:3001/api/visited');
+        if (res.ok) {
+          const data = await res.json();
+          setVisitedPlaces(data);
+        }
+      } catch (err) {
+        console.warn('Failed to fetch visited places from server, using initialPlaces', err);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const computedConnections = useMemo(() => {
+    return connections.map(c => ({
+      ...c,
+      age: calculateCurrentAge(c.createdAt, c.age)
+    }));
+  }, [connections]);
 
   const handleAddConnection = async (newPerson) => {
     // If LocationSearch already gave us coords, use them. Otherwise, geocode.
@@ -49,7 +100,8 @@ export default function App() {
       ...newPerson,
       lat: coords.lat,
       lng: coords.lng,
-      id: Date.now()
+      id: Date.now(),
+      createdAt: new Date().toISOString()
     };
 
     const updatedConnections = [...connections, newConnection];
@@ -80,12 +132,29 @@ export default function App() {
   };
 
   const handleUpdatePerson = async (updatedPerson) => {
-    const newConnections = connections.map(c => 
-      c.id === updatedPerson.id ? updatedPerson : c
-    );
+    const newConnections = connections.map(c => {
+      if (c.id === updatedPerson.id) {
+        const computedAge = calculateCurrentAge(c.createdAt, c.age);
+        const ageChanged = updatedPerson.age !== computedAge;
+
+        return {
+          ...updatedPerson,
+          age: ageChanged ? updatedPerson.age : c.age,
+          createdAt: ageChanged ? new Date().toISOString() : c.createdAt
+        };
+      }
+      return c;
+    });
     
     setConnections(newConnections);
-    setSelectedPerson(updatedPerson);
+    
+    // Maintain selection with calculated age
+    const rawUpdated = newConnections.find(c => c.id === updatedPerson.id);
+    const computedUpdated = {
+      ...rawUpdated,
+      age: calculateCurrentAge(rawUpdated.createdAt, rawUpdated.age)
+    };
+    setSelectedPerson(computedUpdated);
     persistToDisk(newConnections);
   };
 
@@ -122,7 +191,7 @@ export default function App() {
     <div className="app-container">
       {viewMode === 'connections' && (
         <Sidebar 
-          people={connections} 
+          people={computedConnections} 
           hoveredId={hoveredPerson?.id}
           onHover={setHoveredPerson}
           onClick={(person) => setSelectedPerson(person)}
@@ -133,7 +202,7 @@ export default function App() {
 
       <div className="globe-wrapper">
         <GlobeView
-          data={connections}
+          data={computedConnections}
           visitedPlaces={visitedPlaces}
           viewMode={viewMode}
           placesView={placesView}
