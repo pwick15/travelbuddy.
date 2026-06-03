@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Search, User, ChevronLeft, ChevronRight, Filter, FilterX, MapPin, Briefcase, Bookmark, X, Check, Handshake, Heart, Globe } from 'lucide-react';
+import ExportButton from './ExportButton';
 
 const CONTINENTS = ['Africa', 'Antarctica', 'Asia', 'Europe', 'North America', 'Oceania', 'South America'];
 
@@ -248,6 +249,10 @@ export default function Sidebar({
                     <option key={tr} value={tr}>{tr}</option>
                   ))}
                 </select>
+              </div>
+
+              <div style={{ marginTop: '4px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '10px' }}>
+                <ExportButton people={people} />
               </div>
             </div>
           )}
