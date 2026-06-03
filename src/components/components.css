@@ -15,7 +15,7 @@
 .modal-content {
     padding: 32px;
     width: 100%;
-    max-width: 400px;
+    max-width: 650px;
     position: relative;
     display: flex;
     flex-direction: column;
