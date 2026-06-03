@@ -8,7 +8,8 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
   const [age, setAge] = useState('');
   const [origin, setOrigin] = useState('');
   const [residence, setResidence] = useState('');
-  const [socials, setSocials] = useState('');
+  const [contactMethod, setContactMethod] = useState('');
+  const [contactHandle, setContactHandle] = useState('');
   const [career, setCareer] = useState('');
   const [hobbies, setHobbies] = useState('');
   const [otherInfo, setOtherInfo] = useState('');
@@ -29,7 +30,7 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
     e.preventDefault();
     if (!name || (!residence && !origin)) return;
     onAddConnection({ 
-      name, age, origin, residence, socials, career, hobbies, otherInfo,
+      name, age, origin, residence, contactMethod, contactHandle, career, hobbies, otherInfo,
       tripContext, superpower, currentChallenge, learnt, coreMemory,
       notes, rawExcerpt,
       isCareerCollaborator,
@@ -38,7 +39,7 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
       lng: coordinates?.lng
     });
     // Reset all
-    setName(''); setAge(''); setOrigin(''); setResidence(''); setSocials(''); setCareer(''); setHobbies(''); setOtherInfo('');
+    setName(''); setAge(''); setOrigin(''); setResidence(''); setContactMethod(''); setContactHandle(''); setCareer(''); setHobbies(''); setOtherInfo('');
     setTripContext(''); setSuperpower(''); setCurrentChallenge(''); setLearnt(''); setCoreMemory('');
     setNotes(''); setRawExcerpt('');
     setIsCareerCollaborator(false);
@@ -67,6 +68,16 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
               <div style={{ width: '80px' }}>
                 <label className="form-label">Age</label>
                 <input type="number" className="input-field" placeholder="25" value={age} onChange={e => setAge(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="form-group row">
+              <div className="flex-1">
+                <label className="form-label">Profession / Career</label>
+                <div className="input-wrapper">
+                  <Briefcase size={16} className="input-icon" />
+                  <input type="text" className="input-field with-icon" placeholder="e.g. Software Engineer" value={career} onChange={e => setCareer(e.target.value)} />
+                </div>
               </div>
             </div>
 
@@ -188,13 +199,23 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
           <div className="form_section">
             <h3 className="section-title">Metadata</h3>
             <div className="form-group row">
-                <div className="flex-1">
-                    <label className="form-label">Contact / Socials</label>
+                <div style={{ flex: '0.4' }}>
+                    <label className="form-label">Contact Method</label>
                     <div className="input-wrapper">
                         <MessageSquare size={16} className="input-icon" />
-                        <input type="text" className="input-field with-icon" placeholder="IG / WhatsApp / Email" value={socials} onChange={e => setSocials(e.target.value)} />
+                        <input type="text" className="input-field with-icon" placeholder="WhatsApp / IG..." value={contactMethod} onChange={e => setContactMethod(e.target.value)} />
                     </div>
                 </div>
+                <div style={{ flex: '0.6' }}>
+                    <label className="form-label">Handle / Number</label>
+                    <div className="input-wrapper">
+                        <User size={16} className="input-icon" />
+                        <input type="text" className="input-field with-icon" placeholder="@handle or +123..." value={contactHandle} onChange={e => setContactHandle(e.target.value)} />
+                    </div>
+                </div>
+            </div>
+            
+            <div className="form-group row">
                 <div className="flex-1">
                     <label className="form-label">Hobbies</label>
                     <div className="input-wrapper">
