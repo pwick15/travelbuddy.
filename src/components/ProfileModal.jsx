@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2, Info, MessageSquare, Handshake, Globe, Home, Save, Loader2 } from 'lucide-react';
+import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2, Info, MessageSquare, Handshake, Globe, Home, Save, Loader2, Bookmark } from 'lucide-react';
 import LocationSearch from './LocationSearch';
 
 export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
@@ -51,26 +51,100 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
     triggerUpdate(updated);
   };
 
+  const handleAddTag = (e) => {
+    if (e.key === 'Enter' && e.target.value.trim()) {
+      e.preventDefault();
+      const newTag = e.target.value.trim();
+      const currentTags = localPerson.tags || [];
+      if (!currentTags.includes(newTag)) {
+        const updated = { ...localPerson, tags: [...currentTags, newTag] };
+        setLocalPerson(updated);
+        triggerUpdate(updated);
+      }
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove) => {
+    const updated = { 
+      ...localPerson, 
+      tags: (localPerson.tags || []).filter(t => t !== tagToRemove) 
+    };
+    setLocalPerson(updated);
+    triggerUpdate(updated);
+  };
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content glass-panel" style={{ maxWidth: '650px', padding: '24px' }} onClick={(e) => e.stopPropagation()}>
         {/* Top Header Actions */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', flex: 1, marginRight: '20px' }}>
             <BadgeButton 
                 active={localPerson.isCareerCollaborator} 
                 onClick={() => handleToggleBadge('isCareerCollaborator')}
-                icon={<Handshake size={16} />}
+                icon={<Handshake size={14} />}
                 color="#FBBF24"
                 label="Career Collab"
             />
             <BadgeButton 
                 active={localPerson.isLifelongFriend} 
                 onClick={() => handleToggleBadge('isLifelongFriend')}
-                icon={<Heart size={16} />}
+                icon={<Heart size={14} />}
                 color="#F87171"
                 label="Lifelong Friend"
             />
+            
+            {(localPerson.tags || []).map(tag => (
+                <div 
+                    key={tag} 
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 12px',
+                        borderRadius: '20px',
+                        border: '1px solid rgba(129, 140, 248, 0.4)',
+                        background: 'rgba(129, 140, 248, 0.1)',
+                        color: '#818CF8',
+                        fontSize: '0.75rem',
+                        fontWeight: '600'
+                    }}
+                >
+                    <Bookmark size={12} />
+                    <span>{tag}</span>
+                    <X 
+                        size={12} 
+                        style={{ cursor: 'pointer', opacity: 0.7 }} 
+                        onClick={(e) => { e.stopPropagation(); handleRemoveTag(tag); }} 
+                    />
+                </div>
+            ))}
+
+            <div style={{ position: 'relative' }}>
+                <input 
+                    type="text" 
+                    placeholder="+ New Tag" 
+                    onKeyDown={handleAddTag}
+                    style={{ 
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '6px 12px',
+                        borderRadius: '20px',
+                        border: '1px dashed rgba(255,255,255,0.2)',
+                        background: 'rgba(255,255,255,0.05)',
+                        color: 'white',
+                        fontSize: '0.75rem',
+                        fontWeight: '600',
+                        outline: 'none',
+                        width: '100px',
+                        transition: 'all 0.2s'
+                    }}
+                    onFocus={(e) => e.target.style.width = '140px'}
+                    onBlur={(e) => e.target.style.width = '100px'}
+                />
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>

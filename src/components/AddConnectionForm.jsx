@@ -22,9 +22,25 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
   const [coreMemory, setCoreMemory] = useState('');
   const [notes, setNotes] = useState('');
   const [rawExcerpt, setRawExcerpt] = useState('');
+  const [tags, setTags] = useState([]);
+  const [tagInput, setTagInput] = useState('');
   const [isCareerCollaborator, setIsCareerCollaborator] = useState(false);
   const [isLifelongFriend, setIsLifelongFriend] = useState(false);
   const [coordinates, setCoordinates] = useState(null); // { lat, lng }
+
+  const handleAddTag = (e) => {
+    if (e.key === 'Enter' && tagInput.trim()) {
+      e.preventDefault();
+      if (!tags.includes(tagInput.trim())) {
+        setTags([...tags, tagInput.trim()]);
+      }
+      setTagInput('');
+    }
+  };
+
+  const removeTag = (tagToRemove) => {
+    setTags(tags.filter(t => t !== tagToRemove));
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -32,7 +48,7 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
     onAddConnection({ 
       name, age, origin, residence, contactMethod, contactHandle, career, hobbies, otherInfo,
       tripContext, superpower, currentChallenge, learnt, coreMemory,
-      notes, rawExcerpt,
+      notes, rawExcerpt, tags,
       isCareerCollaborator,
       isLifelongFriend,
       lat: coordinates?.lat,
@@ -41,7 +57,7 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
     // Reset all
     setName(''); setAge(''); setOrigin(''); setResidence(''); setContactMethod(''); setContactHandle(''); setCareer(''); setHobbies(''); setOtherInfo('');
     setTripContext(''); setSuperpower(''); setCurrentChallenge(''); setLearnt(''); setCoreMemory('');
-    setNotes(''); setRawExcerpt('');
+    setNotes(''); setRawExcerpt(''); setTags([]); setTagInput('');
     setIsCareerCollaborator(false);
     setIsLifelongFriend(false);
     setCoordinates(null);
@@ -193,6 +209,46 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
                 <Heart size={18} />
                 <span>{isLifelongFriend ? 'Lifelong Friend ✓' : 'Lifelong Friend'}</span>
               </button>
+            </div>
+            
+            <div className="form-group" style={{ marginTop: '1rem' }}>
+              <label className="form-label">Custom Tags</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                <div className="input-wrapper" style={{ width: '150px' }}>
+                  <Bookmark size={14} className="input-icon" />
+                  <input 
+                    type="text" 
+                    className="input-field with-icon" 
+                    placeholder="New Tag..." 
+                    style={{ padding: '6px 12px 6px 32px', borderRadius: '20px', fontSize: '0.8rem' }}
+                    value={tagInput}
+                    onChange={e => setTagInput(e.target.value)}
+                    onKeyDown={handleAddTag}
+                  />
+                </div>
+                {tags.map(tag => (
+                  <span 
+                    key={tag} 
+                    onClick={() => removeTag(tag)}
+                    style={{
+                      background: 'rgba(129, 140, 248, 0.15)',
+                      color: '#818CF8',
+                      padding: '6px 12px',
+                      borderRadius: '20px',
+                      fontSize: '0.75rem',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      border: '1px solid rgba(129, 140, 248, 0.3)'
+                    }}
+                  >
+                    <Bookmark size={12} />
+                    {tag} <X size={12} />
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
 

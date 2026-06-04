@@ -105,12 +105,16 @@ export default function App() {
   // Filtering State
   const [filters, setFilters] = useState({
     search: '',
-    isCareerCollaborator: false,
-    isLifelongFriend: false,
+    // Relationship filters: 0 = ignore, 1 = include, -1 = exclude
+    isCareerCollaborator: 0, 
+    isLifelongFriend: 0,
     continent: '',
     location: '',
     career: '',
-    tripContext: ''
+    tripContext: '',
+    // Tag filters: lists of tag names
+    includeTags: [],
+    excludeTags: []
   });
 
   useEffect(() => {
@@ -162,15 +166,33 @@ export default function App() {
         }
       }
 
-      // 2. Relationship Filters
-      if (filters.isCareerCollaborator && !person.isCareerCollaborator) return false;
-      if (filters.isLifelongFriend && !person.isLifelongFriend) return false;
+      // 2. Relationship Filters (0=ignore, 1=must have, -1=must NOT have)
+      if (filters.isCareerCollaborator === 1 && !person.isCareerCollaborator) return false;
+      if (filters.isCareerCollaborator === -1 && person.isCareerCollaborator) return false;
+      
+      if (filters.isLifelongFriend === 1 && !person.isLifelongFriend) return false;
+      if (filters.isLifelongFriend === -1 && person.isLifelongFriend) return false;
 
       // 3. Dropdown Filters
       if (filters.continent && person.continent !== filters.continent) return false;
       if (filters.location && person.residence !== filters.location && person.origin !== filters.location) return false;
       if (filters.career && person.career !== filters.career) return false;
       if (filters.tripContext && person.tripContext !== filters.tripContext) return false;
+
+      // 4. Tag Filters (Include/Exclude)
+      const personTags = person.tags || [];
+      
+      // Must have ALL includeTags
+      if (filters.includeTags.length > 0) {
+        const hasAllIncludes = filters.includeTags.every(t => personTags.includes(t));
+        if (!hasAllIncludes) return false;
+      }
+
+      // Must have NONE of excludeTags
+      if (filters.excludeTags.length > 0) {
+        const hasAnyExcludes = filters.excludeTags.some(t => personTags.includes(t));
+        if (hasAnyExcludes) return false;
+      }
 
       return true;
     });

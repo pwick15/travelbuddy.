@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, User, ChevronLeft, ChevronRight, Filter, FilterX, MapPin, Briefcase, Bookmark, X, Check, Handshake, Heart, Globe } from 'lucide-react';
+import { Search, User, ChevronLeft, ChevronRight, Filter, FilterX, MapPin, Briefcase, Bookmark, X, Check, Handshake, Heart, Globe, Plus } from 'lucide-react';
 import ExportButton from './ExportButton';
 
 const CONTINENTS = ['Africa', 'Antarctica', 'Asia', 'Europe', 'North America', 'Oceania', 'South America'];
@@ -43,36 +43,99 @@ export default function Sidebar({
     return Array.from(trips).sort();
   }, [allPeople]);
 
+  const uniqueTags = useMemo(() => {
+    const tags = new Set();
+    allPeople.forEach(p => {
+      if (p.tags && Array.isArray(p.tags)) {
+        p.tags.forEach(t => tags.add(t));
+      }
+    });
+    return Array.from(tags).sort();
+  }, [allPeople]);
+
   // 2. Check if any filter is active
   const isAnyFilterActive = useMemo(() => {
     return !!(
       filters.search || 
-      filters.isCareerCollaborator || 
-      filters.isLifelongFriend ||
+      filters.isCareerCollaborator !== 0 || 
+      filters.isLifelongFriend !== 0 ||
       filters.continent ||
       filters.location || 
       filters.career || 
-      filters.tripContext
+      filters.tripContext ||
+      (filters.includeTags && filters.includeTags.length > 0) ||
+      (filters.excludeTags && filters.excludeTags.length > 0)
     );
   }, [filters]);
 
   const handleResetFilters = () => {
     setFilters({
       search: '',
-      isCareerCollaborator: false,
-      isLifelongFriend: false,
+      isCareerCollaborator: 0,
+      isLifelongFriend: 0,
       continent: '',
       location: '',
       career: '',
-      tripContext: ''
+      tripContext: '',
+      includeTags: [],
+      excludeTags: []
     });
+  };
+
+  const getNextState = (current) => {
+    if (current === 0) return 1; // Ignore -> Include
+    if (current === 1) return -1; // Include -> Exclude
+    return 0; // Exclude -> Ignore
   };
 
   const toggleRelationship = (field) => {
     setFilters(prev => ({
       ...prev,
-      [field]: !prev[field]
+      [field]: getNextState(prev[field])
     }));
+  };
+
+  const toggleTag = (tag) => {
+    setFilters(prev => {
+      const isIncluded = prev.includeTags?.includes(tag);
+      const isExcluded = prev.excludeTags?.includes(tag);
+
+      if (!isIncluded && !isExcluded) {
+        // Current: None -> Next: Include
+        return { ...prev, includeTags: [...(prev.includeTags || []), tag] };
+      } else if (isIncluded) {
+        // Current: Include -> Next: Exclude
+        return { 
+          ...prev, 
+          includeTags: prev.includeTags.filter(t => t !== tag),
+          excludeTags: [...(prev.excludeTags || []), tag]
+        };
+      } else {
+        // Current: Exclude -> Next: None
+        return { 
+          ...prev, 
+          excludeTags: prev.excludeTags.filter(t => t !== tag)
+        };
+      }
+    });
+  };
+
+  const getFilterStyle = (state, type = 'tag') => {
+    if (state === 1) return { // Include
+      background: 'rgba(34, 197, 94, 0.2)',
+      color: '#4ADE80',
+      borderColor: '#22C55E'
+    };
+    if (state === -1) return { // Exclude
+      background: 'rgba(239, 68, 68, 0.2)',
+      color: '#F87171',
+      borderColor: '#EF4444'
+    };
+    return { // Ignore
+      background: 'transparent',
+      color: 'var(--text-muted)',
+      borderColor: 'rgba(255,255,255,0.15)'
+    };
   };
 
   return (
@@ -150,15 +213,15 @@ export default function Sidebar({
                       borderRadius: '12px', 
                       cursor: 'pointer',
                       border: '1px solid',
-                      background: filters.isCareerCollaborator ? 'rgba(251, 191, 36, 0.25)' : 'transparent',
-                      color: filters.isCareerCollaborator ? '#FBBF24' : 'var(--text-muted)',
-                      borderColor: filters.isCareerCollaborator ? '#FBBF24' : 'rgba(255,255,255,0.15)',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '4px'
+                      gap: '4px',
+                      ...getFilterStyle(filters.isCareerCollaborator)
                     }}
                   >
-                    {filters.isCareerCollaborator && <Check size={10} />} Career Collab
+                    {filters.isCareerCollaborator === 1 && <Plus size={10} />}
+                    {filters.isCareerCollaborator === -1 && <X size={10} />}
+                    Career Collab
                   </button>
                   <button 
                     onClick={() => toggleRelationship('isLifelongFriend')}
@@ -168,18 +231,51 @@ export default function Sidebar({
                       borderRadius: '12px', 
                       cursor: 'pointer',
                       border: '1px solid',
-                      background: filters.isLifelongFriend ? 'rgba(239, 68, 68, 0.25)' : 'transparent',
-                      color: filters.isLifelongFriend ? '#F87171' : 'var(--text-muted)',
-                      borderColor: filters.isLifelongFriend ? '#F87171' : 'rgba(255,255,255,0.15)',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '4px'
+                      gap: '4px',
+                      ...getFilterStyle(filters.isLifelongFriend)
                     }}
                   >
-                    {filters.isLifelongFriend && <Check size={10} />} Lifelong Friend
+                    {filters.isLifelongFriend === 1 && <Plus size={10} />}
+                    {filters.isLifelongFriend === -1 && <X size={10} />}
+                    Lifelong Friend
                   </button>
                 </div>
               </div>
+
+              {/* Tags Filter */}
+              {uniqueTags.length > 0 && (
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: '500', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>Tags</label>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {uniqueTags.map(tag => {
+                      const state = filters.includeTags?.includes(tag) ? 1 : (filters.excludeTags?.includes(tag) ? -1 : 0);
+                      return (
+                        <button 
+                          key={tag}
+                          onClick={() => toggleTag(tag)}
+                          style={{ 
+                            fontSize: '0.65rem', 
+                            padding: '3px 8px', 
+                            borderRadius: '10px', 
+                            cursor: 'pointer',
+                            border: '1px solid',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            ...getFilterStyle(state)
+                          }}
+                        >
+                          {state === 1 && <Plus size={10} />}
+                          {state === -1 && <X size={10} />}
+                          {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Continent Select Dropdown */}
               <div>
@@ -292,6 +388,16 @@ export default function Sidebar({
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {person.residence || person.origin || 'Unknown Location'}
                       </div>
+                      {person.tags && person.tags.length > 0 && (
+                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '4px' }}>
+                          {person.tags.slice(0, 3).map(tag => (
+                            <span key={tag} style={{ fontSize: '0.6rem', padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.05)', color: 'var(--text-muted)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                              {tag}
+                            </span>
+                          ))}
+                          {person.tags.length > 3 && <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)' }}>+{person.tags.length - 3}</span>}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

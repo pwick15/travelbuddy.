@@ -115,8 +115,9 @@ app.post('/api/bulk-extract', async (req, res) => {
                 content: `You are a data extractor. The user will provide a block of text containing notes about one or multiple people they met.
                 Extract details for EACH person and return ONLY a JSON object with a single key "people" mapping to an array of objects.
                 Each object must have these keys:
-                name, age, career, origin (where from), residence (lives now), continent, hobbies, socials, otherInfo, coreMemory, superpower, currentChallenge, learnt, tripContext, notes, rawExcerpt, isCareerCollaborator, isLifelongFriend.
+                name, age, career, origin (where from), residence (lives now), continent, hobbies, socials, otherInfo, coreMemory, superpower, currentChallenge, learnt, tripContext, notes, rawExcerpt, isCareerCollaborator, isLifelongFriend, tags.
                 
+                - "tags": An array of short, descriptive strings representing keywords, interests, or categories for the person (e.g. ["Tech", "Hiking", "Founder"]).
                 - "continent": The continent where the person resides (Africa, Antarctica, Asia, Europe, North America, Oceania, South America).
                 - "notes": Any out-of-scope details, quirks, funny observations, or extra info that doesn't fit the structured fields.
                 - "rawExcerpt": The specific sentence or sentences from the text that pertain to this person.
