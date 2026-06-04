@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Plus, User, MapPin, X, Briefcase, Phone, Info, Heart, Home, GraduationCap, Zap, AlertCircle, Bookmark, Quote, Handshake, MessageSquare, Globe } from 'lucide-react';
 import LocationSearch from './LocationSearch';
+import CategoryTagPicker from './CategoryTagPicker';
 import './components.css';
 
-export default function AddConnectionForm({ onAddConnection, onClose }) {
+export default function AddConnectionForm({ onAddConnection, onClose, connections = [] }) {
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [origin, setOrigin] = useState('');
@@ -27,6 +28,11 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
   const [isCareerCollaborator, setIsCareerCollaborator] = useState(false);
   const [isLifelongFriend, setIsLifelongFriend] = useState(false);
   const [coordinates, setCoordinates] = useState(null); // { lat, lng }
+
+  // Extract unique options for TagPickers
+  const uniqueCareers = useMemo(() => Array.from(new Set(connections.map(c => c.career).filter(Boolean))), [connections]);
+  const uniqueTrips = useMemo(() => Array.from(new Set(connections.map(c => c.tripContext).filter(Boolean))), [connections]);
+  const uniqueLocations = useMemo(() => Array.from(new Set(connections.flatMap(c => [c.residence, c.origin]).filter(Boolean))), [connections]);
 
   const handleAddTag = (e) => {
     if (e.key === 'Enter' && tagInput.trim()) {
@@ -90,20 +96,36 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
             <div className="form-group row">
               <div className="flex-1">
                 <label className="form-label">Profession / Career</label>
-                <div className="input-wrapper">
-                  <Briefcase size={16} className="input-icon" />
-                  <input type="text" className="input-field with-icon" placeholder="e.g. Software Engineer" value={career} onChange={e => setCareer(e.target.value)} />
-                </div>
+                <CategoryTagPicker 
+                  category="career"
+                  options={uniqueCareers}
+                  value={career}
+                  onChange={setCareer}
+                  placeholder="e.g. Software Engineer"
+                />
               </div>
             </div>
 
             <div className="form-group row">
               <div className="flex-1">
                 <label className="form-label">From (Origin)</label>
-                <div style={{ marginTop: '4px' }}>
+                <CategoryTagPicker 
+                  category="location"
+                  options={uniqueLocations}
+                  value={origin}
+                  onChange={(val) => {
+                    setOrigin(val);
+                    const existing = connections.find(c => (c.residence === val || c.origin === val) && c.lat);
+                    if (existing && !residence) {
+                       // Optional: auto-fill residence if empty? Maybe not.
+                    }
+                  }}
+                  placeholder="Select existing or search below..."
+                />
+                <div style={{ marginTop: '8px' }}>
                   <LocationSearch 
-                    value={origin} 
-                    placeholder="Search city/country..."
+                    value="" 
+                    placeholder="Search new location..."
                     onChange={(loc) => setOrigin(loc.name)} 
                   />
                 </div>
@@ -112,10 +134,23 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
 
             <div className="form-group">
               <label className="form-label">Lives in (Marker location)</label>
-              <div style={{ marginTop: '4px' }}>
+              <CategoryTagPicker 
+                category="location"
+                options={uniqueLocations}
+                value={residence}
+                onChange={(val) => {
+                  setResidence(val);
+                  const existing = connections.find(c => (c.residence === val || c.origin === val) && c.lat);
+                  if (existing) {
+                    setCoordinates({ lat: existing.lat, lng: existing.lng });
+                  }
+                }}
+                placeholder="Select existing or search below..."
+              />
+              <div style={{ marginTop: '8px' }}>
                 <LocationSearch 
-                  value={residence} 
-                  placeholder="Search city/country..."
+                  value="" 
+                  placeholder="Search new location..."
                   onChange={(loc) => {
                     setResidence(loc.name);
                     setCoordinates({ lat: loc.lat, lng: loc.lng });
@@ -126,10 +161,13 @@ export default function AddConnectionForm({ onAddConnection, onClose }) {
             
             <div className="form-group">
                 <label className="form-label">Trip / Life Chapter</label>
-                <div className="input-wrapper">
-                  <Bookmark size={16} className="input-icon" />
-                  <input type="text" className="input-field with-icon" placeholder="e.g. Euro Summer 2025" value={tripContext} onChange={e => setTripContext(e.target.value)} />
-                </div>
+                <CategoryTagPicker 
+                  category="trip"
+                  options={uniqueTrips}
+                  value={tripContext}
+                  onChange={setTripContext}
+                  placeholder="e.g. Euro Summer 2025"
+                />
               </div>
           </div>
 

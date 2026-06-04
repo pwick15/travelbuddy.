@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2, Info, MessageSquare, Handshake, Globe, Home, Save, Loader2, Bookmark } from 'lucide-react';
 import LocationSearch from './LocationSearch';
+import CategoryTagPicker from './CategoryTagPicker';
 
-export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
+export default function ProfileModal({ person, onClose, onUpdate, onDelete, connections = [] }) {
   const [localPerson, setLocalPerson] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -19,6 +20,11 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
     onUpdate(updatedData);
     setTimeout(() => setIsSaving(false), 800);
   }, [onUpdate]);
+
+  // Extract unique options for TagPickers
+  const uniqueCareers = useMemo(() => Array.from(new Set(connections.map(c => c.career).filter(Boolean))), [connections]);
+  const uniqueTrips = useMemo(() => Array.from(new Set(connections.map(c => c.tripContext).filter(Boolean))), [connections]);
+  const uniqueLocations = useMemo(() => Array.from(new Set(connections.flatMap(c => [c.residence, c.origin]).filter(Boolean))), [connections]);
 
   if (!person || !localPerson) return null;
 
@@ -188,16 +194,18 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
                     style={{ fontSize: '1.2rem', opacity: 0.5, width: '40px' }}
                 />
              </div>
-             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--primary)', marginTop: '2px' }}>
+             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--primary)', marginTop: '2px', width: '100%' }}>
                 <Briefcase size={14} />
-                <input 
-                    name="career"
-                    value={localPerson.career || ''}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    className="live-input-sub"
-                    placeholder="Career / Role"
-                    style={{ fontWeight: '500', fontSize: '0.9rem' }}
+                <CategoryTagPicker 
+                  category="career"
+                  options={uniqueCareers}
+                  value={localPerson.career}
+                  onChange={(val) => {
+                    const updated = { ...localPerson, career: val };
+                    setLocalPerson(updated);
+                    triggerUpdate(updated);
+                  }}
+                  placeholder="Career / Role"
                 />
              </div>
           </div>
@@ -209,22 +217,53 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
             <section style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div className="location-item">
                     <div className="location-label"><MapPin size={14} /> CURRENTLY IN</div>
-                    {activeLocationField === 'residence' ? (
-                        <LocationSearch value={localPerson.residence} onChange={(loc) => handleLocationChange(loc, 'residence')} />
-                    ) : (
-                        <div className="location-value" onClick={() => setActiveLocationField('residence')}>
-                            {localPerson.residence || 'Set Location...'} 
-                            {localPerson.continent && <span className="location-continent">• {localPerson.continent}</span>}
+                    <CategoryTagPicker 
+                      category="location"
+                      options={uniqueLocations}
+                      value={localPerson.residence}
+                      onChange={(val) => {
+                        if (!val) {
+                          const updated = { ...localPerson, residence: '', lat: 0, lng: 0 };
+                          setLocalPerson(updated);
+                          triggerUpdate(updated);
+                          return;
+                        }
+                        const existing = connections.find(c => (c.residence === val || c.origin === val) && c.lat);
+                        const updated = { 
+                          ...localPerson, 
+                          residence: val,
+                          ...(existing ? { lat: existing.lat, lng: existing.lng } : {})
+                        };
+                        setLocalPerson(updated);
+                        triggerUpdate(updated);
+                        if (!existing) setActiveLocationField('residence');
+                        else setActiveLocationField(null);
+                      }}
+                    />
+                    {activeLocationField === 'residence' && (
+                        <div style={{ marginTop: '4px' }}>
+                          <LocationSearch placeholder="Search for new location..." value="" onChange={(loc) => handleLocationChange(loc, 'residence')} />
                         </div>
                     )}
                 </div>
                 <div className="location-item">
                     <div className="location-label"><Home size={14} /> ORIGINALLY FROM</div>
-                    {activeLocationField === 'origin' ? (
-                        <LocationSearch value={localPerson.origin} onChange={(loc) => handleLocationChange(loc, 'origin')} />
-                    ) : (
-                        <div className="location-value" onClick={() => setActiveLocationField('origin')}>
-                            {localPerson.origin || 'Set Origin...'}
+                    <CategoryTagPicker 
+                      category="location"
+                      options={uniqueLocations}
+                      value={localPerson.origin}
+                      onChange={(val) => {
+                        const updated = { ...localPerson, origin: val };
+                        setLocalPerson(updated);
+                        triggerUpdate(updated);
+                        const existing = connections.find(c => (c.residence === val || c.origin === val) && c.lat);
+                        if (!existing && val) setActiveLocationField('origin');
+                        else setActiveLocationField(null);
+                      }}
+                    />
+                    {activeLocationField === 'origin' && (
+                        <div style={{ marginTop: '4px' }}>
+                          <LocationSearch placeholder="Search for new location..." value="" onChange={(loc) => handleLocationChange(loc, 'origin')} />
                         </div>
                     )}
                 </div>
@@ -268,6 +307,25 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete }) {
                 onChange={handleChange}
                 onBlur={handleBlur}
                 placeholder="What they love doing..."
+            />
+            <DetailItemLive 
+                icon={<Bookmark size={16} />} 
+                label="Trip / Context" 
+                name="tripContext"
+                value={localPerson.tripContext}
+                isPicker
+                picker={
+                  <CategoryTagPicker 
+                    category="trip"
+                    options={uniqueTrips}
+                    value={localPerson.tripContext}
+                    onChange={(val) => {
+                      const updated = { ...localPerson, tripContext: val };
+                      setLocalPerson(updated);
+                      triggerUpdate(updated);
+                    }}
+                  />
+                }
             />
             <DetailItemLive 
                 icon={<Target size={16} />} 
@@ -406,7 +464,7 @@ function BadgeButton({ active, onClick, icon, color, label }) {
     );
 }
 
-function DetailItemLive({ icon, label, name, value, onChange, onBlur, placeholder }) {
+function DetailItemLive({ icon, label, name, value, onChange, onBlur, placeholder, isPicker, picker }) {
     const [focused, setFocused] = useState(false);
     return (
         <div style={{ 
@@ -425,25 +483,29 @@ function DetailItemLive({ icon, label, name, value, onChange, onBlur, placeholde
             <div style={{ color: focused ? 'var(--primary)' : 'var(--text-muted)', transition: 'color 0.2s' }}>{icon}</div>
             <div style={{ flex: 1 }}>
                 <div style={{ fontSize: '0.55rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</div>
-                <input 
-                    name={name}
-                    value={value || ''}
-                    onChange={onChange}
-                    onBlur={onBlur}
-                    onFocus={() => setFocused(true)}
-                    onBlurCapture={() => setFocused(false)}
-                    placeholder={placeholder}
-                    style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: 'white',
-                        width: '100%',
-                        fontSize: '0.85rem',
-                        fontWeight: '500',
-                        outline: 'none',
-                        padding: '2px 0'
-                    }}
-                />
+                {isPicker ? (
+                  picker
+                ) : (
+                  <input 
+                      name={name}
+                      value={value || ''}
+                      onChange={onChange}
+                      onBlur={onBlur}
+                      onFocus={() => setFocused(true)}
+                      onBlurCapture={() => setFocused(false)}
+                      placeholder={placeholder}
+                      style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: 'white',
+                          width: '100%',
+                          fontSize: '0.85rem',
+                          fontWeight: '500',
+                          outline: 'none',
+                          padding: '2px 0'
+                      }}
+                  />
+                )}
             </div>
         </div>
     );

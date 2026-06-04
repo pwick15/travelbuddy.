@@ -59,12 +59,11 @@ export default function Sidebar({
       filters.search || 
       filters.isCareerCollaborator !== 0 || 
       filters.isLifelongFriend !== 0 ||
-      filters.continent ||
-      filters.location || 
-      filters.career || 
-      filters.tripContext ||
-      (filters.includeTags && filters.includeTags.length > 0) ||
-      (filters.excludeTags && filters.excludeTags.length > 0)
+      filters.continents.include.length > 0 || filters.continents.exclude.length > 0 ||
+      filters.locations.include.length > 0 || filters.locations.exclude.length > 0 ||
+      filters.careers.include.length > 0 || filters.careers.exclude.length > 0 ||
+      filters.trips.include.length > 0 || filters.trips.exclude.length > 0 ||
+      filters.tags.include.length > 0 || filters.tags.exclude.length > 0
     );
   }, [filters]);
 
@@ -73,12 +72,11 @@ export default function Sidebar({
       search: '',
       isCareerCollaborator: 0,
       isLifelongFriend: 0,
-      continent: '',
-      location: '',
-      career: '',
-      tripContext: '',
-      includeTags: [],
-      excludeTags: []
+      continents: { include: [], exclude: [] },
+      locations: { include: [], exclude: [] },
+      careers: { include: [], exclude: [] },
+      trips: { include: [], exclude: [] },
+      tags: { include: [], exclude: [] }
     });
   };
 
@@ -95,32 +93,32 @@ export default function Sidebar({
     }));
   };
 
-  const toggleTag = (tag) => {
+  const toggleCategory = (category, value) => {
     setFilters(prev => {
-      const isIncluded = prev.includeTags?.includes(tag);
-      const isExcluded = prev.excludeTags?.includes(tag);
+      const current = prev[category] || { include: [], exclude: [] };
+      const isIncluded = current.include.includes(value);
+      const isExcluded = current.exclude.includes(value);
 
       if (!isIncluded && !isExcluded) {
-        // Current: None -> Next: Include
-        return { ...prev, includeTags: [...(prev.includeTags || []), tag] };
+        return { ...prev, [category]: { ...current, include: [...current.include, value] } };
       } else if (isIncluded) {
-        // Current: Include -> Next: Exclude
         return { 
           ...prev, 
-          includeTags: prev.includeTags.filter(t => t !== tag),
-          excludeTags: [...(prev.excludeTags || []), tag]
+          [category]: { 
+            include: current.include.filter(v => v !== value),
+            exclude: [...current.exclude, value]
+          }
         };
       } else {
-        // Current: Exclude -> Next: None
         return { 
           ...prev, 
-          excludeTags: prev.excludeTags.filter(t => t !== tag)
+          [category]: { ...current, exclude: current.exclude.filter(v => v !== value) }
         };
       }
     });
   };
 
-  const getFilterStyle = (state, type = 'tag') => {
+  const getFilterStyle = (state) => {
     if (state === 1) return { // Include
       background: 'rgba(34, 197, 94, 0.2)',
       color: '#4ADE80',
@@ -195,157 +193,82 @@ export default function Sidebar({
 
           {/* Expandable Filter Panel */}
           {showFilterPanel && (
-            <div className="glass-panel" style={{ padding: '12px', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', marginBottom: '1rem', background: 'rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: '10px', animation: 'modal-fade-in 0.2s ease' }}>
+            <div className="glass-panel" style={{ padding: '12px', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', marginBottom: '1rem', background: 'rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: '12px', animation: 'modal-fade-in 0.2s ease', maxHeight: '70vh', overflowY: 'auto' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
                 <span style={{ fontSize: '0.8rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>Filters</span>
                 <button onClick={() => setShowFilterPanel(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={14} /></button>
               </div>
 
-              {/* Tag/Relationship Pills */}
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: '500', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>Relationship</label>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  <button 
-                    onClick={() => toggleRelationship('isCareerCollaborator')}
-                    style={{ 
-                      fontSize: '0.7rem', 
-                      padding: '4px 8px', 
-                      borderRadius: '12px', 
-                      cursor: 'pointer',
-                      border: '1px solid',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      ...getFilterStyle(filters.isCareerCollaborator)
-                    }}
-                  >
-                    {filters.isCareerCollaborator === 1 && <Plus size={10} />}
-                    {filters.isCareerCollaborator === -1 && <X size={10} />}
-                    Career Collab
-                  </button>
-                  <button 
-                    onClick={() => toggleRelationship('isLifelongFriend')}
-                    style={{ 
-                      fontSize: '0.7rem', 
-                      padding: '4px 8px', 
-                      borderRadius: '12px', 
-                      cursor: 'pointer',
-                      border: '1px solid',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      ...getFilterStyle(filters.isLifelongFriend)
-                    }}
-                  >
-                    {filters.isLifelongFriend === 1 && <Plus size={10} />}
-                    {filters.isLifelongFriend === -1 && <X size={10} />}
-                    Lifelong Friend
-                  </button>
-                </div>
-              </div>
+              <FilterSection label="Relationship">
+                  <FilterPill 
+                    label="Career Collab" 
+                    state={filters.isCareerCollaborator} 
+                    onClick={() => toggleRelationship('isCareerCollaborator')} 
+                  />
+                  <FilterPill 
+                    label="Lifelong Friend" 
+                    state={filters.isLifelongFriend} 
+                    onClick={() => toggleRelationship('isLifelongFriend')} 
+                  />
+              </FilterSection>
 
-              {/* Tags Filter */}
-              {uniqueTags.length > 0 && (
-                <div>
-                  <label style={{ fontSize: '0.75rem', fontWeight: '500', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>Tags</label>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    {uniqueTags.map(tag => {
-                      const state = filters.includeTags?.includes(tag) ? 1 : (filters.excludeTags?.includes(tag) ? -1 : 0);
-                      return (
-                        <button 
-                          key={tag}
-                          onClick={() => toggleTag(tag)}
-                          style={{ 
-                            fontSize: '0.65rem', 
-                            padding: '3px 8px', 
-                            borderRadius: '10px', 
-                            cursor: 'pointer',
-                            border: '1px solid',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            ...getFilterStyle(state)
-                          }}
-                        >
-                          {state === 1 && <Plus size={10} />}
-                          {state === -1 && <X size={10} />}
-                          {tag}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              <FilterSection label="Continents">
+                {CONTINENTS.map(c => (
+                  <FilterPill 
+                    key={c}
+                    label={c}
+                    state={filters.continents.include.includes(c) ? 1 : (filters.continents.exclude.includes(c) ? -1 : 0)}
+                    onClick={() => toggleCategory('continents', c)}
+                  />
+                ))}
+              </FilterSection>
 
-              {/* Continent Select Dropdown */}
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: '500', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
-                  <Globe size={12} /> Continent
-                </label>
-                <select 
-                  className="input-field" 
-                  style={{ padding: '6px 10px', fontSize: '0.8rem', background: 'rgba(0,0,0,0.3)' }}
-                  value={filters.continent}
-                  onChange={(e) => setFilters(prev => ({ ...prev, continent: e.target.value }))}
-                >
-                  <option value="">All Continents</option>
-                  {CONTINENTS.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
+              <FilterSection label="Locations">
+                {uniqueLocations.map(loc => (
+                  <FilterPill 
+                    key={loc}
+                    label={loc}
+                    state={filters.locations.include.includes(loc) ? 1 : (filters.locations.exclude.includes(loc) ? -1 : 0)}
+                    onClick={() => toggleCategory('locations', loc)}
+                  />
+                ))}
+              </FilterSection>
 
-              {/* Location Select Dropdown */}
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: '500', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
-                  <MapPin size={12} /> Location
-                </label>
-                <select 
-                  className="input-field" 
-                  style={{ padding: '6px 10px', fontSize: '0.8rem', background: 'rgba(0,0,0,0.3)' }}
-                  value={filters.location}
-                  onChange={(e) => setFilters(prev => ({ ...prev, location: e.target.value }))}
-                >
-                  <option value="">All Locations</option>
-                  {uniqueLocations.map(loc => (
-                    <option key={loc} value={loc}>{loc}</option>
-                  ))}
-                </select>
-              </div>
+              <FilterSection label="Careers">
+                {uniqueCareers.map(car => (
+                  <FilterPill 
+                    key={car}
+                    label={car}
+                    state={filters.careers.include.includes(car) ? 1 : (filters.careers.exclude.includes(car) ? -1 : 0)}
+                    onClick={() => toggleCategory('careers', car)}
+                  />
+                ))}
+              </FilterSection>
 
-              {/* Career Select Dropdown */}
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: '500', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
-                  <Briefcase size={12} /> Career
-                </label>
-                <select 
-                  className="input-field" 
-                  style={{ padding: '6px 10px', fontSize: '0.8rem', background: 'rgba(0,0,0,0.3)' }}
-                  value={filters.career}
-                  onChange={(e) => setFilters(prev => ({ ...prev, career: e.target.value }))}
-                >
-                  <option value="">All Careers</option>
-                  {uniqueCareers.map(car => (
-                    <option key={car} value={car}>{car}</option>
-                  ))}
-                </select>
-              </div>
+              <FilterSection label="Trips">
+                {uniqueTrips.map(trip => (
+                  <FilterPill 
+                    key={trip}
+                    label={trip}
+                    state={filters.trips.include.includes(trip) ? 1 : (filters.trips.exclude.includes(trip) ? -1 : 0)}
+                    onClick={() => toggleCategory('trips', trip)}
+                  />
+                ))}
+              </FilterSection>
 
-              {/* Trip Select Dropdown */}
-              <div>
-                <label style={{ fontSize: '0.75rem', fontWeight: '500', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
-                  <Bookmark size={12} /> Trip / Life Chapter
-                </label>
-                <select 
-                  className="input-field" 
-                  style={{ padding: '6px 10px', fontSize: '0.8rem', background: 'rgba(0,0,0,0.3)' }}
-                  value={filters.tripContext}
-                  onChange={(e) => setFilters(prev => ({ ...prev, tripContext: e.target.value }))}
-                >
-                  <option value="">All Trips</option>
-                  {uniqueTrips.map(tr => (
-                    <option key={tr} value={tr}>{tr}</option>
-                  ))}
-                </select>
-              </div>
+              <FilterSection label="Custom Tags">
+                {uniqueTags.map(tag => {
+                   const state = filters.tags.include.includes(tag) ? 1 : (filters.tags.exclude.includes(tag) ? -1 : 0);
+                   return (
+                    <FilterPill 
+                      key={tag}
+                      label={tag}
+                      state={state}
+                      onClick={() => toggleCategory('tags', tag)}
+                    />
+                  );
+                })}
+              </FilterSection>
 
               <div style={{ marginTop: '4px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '10px' }}>
                 <ExportButton people={people} />
@@ -407,5 +330,46 @@ export default function Sidebar({
         </>
       )}
     </div>
+  );
+}
+
+function FilterSection({ label, children }) {
+  return (
+    <div>
+      <label style={{ fontSize: '0.75rem', fontWeight: '500', color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>{label}</label>
+      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function FilterPill({ label, state, onClick }) {
+  const getStyle = (s) => {
+    if (s === 1) return { background: 'rgba(34, 197, 94, 0.2)', color: '#4ADE80', borderColor: '#22C55E' };
+    if (s === -1) return { background: 'rgba(239, 68, 68, 0.2)', color: '#F87171', borderColor: '#EF4444' };
+    return { background: 'transparent', color: 'var(--text-muted)', borderColor: 'rgba(255,255,255,0.15)' };
+  };
+
+  return (
+    <button 
+      onClick={onClick}
+      style={{ 
+        fontSize: '0.65rem', 
+        padding: '3px 8px', 
+        borderRadius: '10px', 
+        cursor: 'pointer',
+        border: '1px solid',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        transition: 'all 0.2s',
+        ...getStyle(state)
+      }}
+    >
+      {state === 1 && <Plus size={10} />}
+      {state === -1 && <X size={10} />}
+      {label}
+    </button>
   );
 }

@@ -59,7 +59,11 @@ export default function LocationSearch({ value, onChange, placeholder = "Search 
   };
 
   const handleSelect = (s) => {
-    const name = s.display_name;
+    // Try to get a canonical name from address details
+    const addr = s.address || {};
+    const canonicalName = addr.city || addr.town || addr.village || addr.municipality || addr.state || addr.country || s.display_name.split(',')[0];
+    
+    const name = canonicalName;
     const lat = parseFloat(s.lat);
     const lng = parseFloat(s.lon);
     
@@ -67,7 +71,7 @@ export default function LocationSearch({ value, onChange, placeholder = "Search 
     setShowDropdown(false);
     
     // Pass everything back to parent
-    onChange({ name, lat, lng });
+    onChange({ name, lat, lng, full_display_name: s.display_name });
   };
 
   return (

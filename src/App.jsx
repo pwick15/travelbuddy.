@@ -108,13 +108,11 @@ export default function App() {
     // Relationship filters: 0 = ignore, 1 = include, -1 = exclude
     isCareerCollaborator: 0, 
     isLifelongFriend: 0,
-    continent: '',
-    location: '',
-    career: '',
-    tripContext: '',
-    // Tag filters: lists of tag names
-    includeTags: [],
-    excludeTags: []
+    continents: { include: [], exclude: [] },
+    locations: { include: [], exclude: [] },
+    careers: { include: [], exclude: [] },
+    trips: { include: [], exclude: [] },
+    tags: { include: [], exclude: [] }
   });
 
   useEffect(() => {
@@ -173,24 +171,39 @@ export default function App() {
       if (filters.isLifelongFriend === 1 && !person.isLifelongFriend) return false;
       if (filters.isLifelongFriend === -1 && person.isLifelongFriend) return false;
 
-      // 3. Dropdown Filters
-      if (filters.continent && person.continent !== filters.continent) return false;
-      if (filters.location && person.residence !== filters.location && person.origin !== filters.location) return false;
-      if (filters.career && person.career !== filters.career) return false;
-      if (filters.tripContext && person.tripContext !== filters.tripContext) return false;
+      // 3. Category Filters (Include/Exclude)
+      const checkCategory = (value, filter) => {
+        if (!filter) return true;
+        const { include = [], exclude = [] } = filter;
+        if (include.length > 0 && !include.includes(value)) return false;
+        if (exclude.length > 0 && exclude.includes(value)) return false;
+        return true;
+      };
+
+      if (!checkCategory(person.continent, filters.continents)) return false;
+      
+      // Location is special as it checks both residence and origin
+      const locFilter = filters.locations;
+      if (locFilter.include.length > 0) {
+        const hasMatch = locFilter.include.some(l => person.residence === l || person.origin === l);
+        if (!hasMatch) return false;
+      }
+      if (locFilter.exclude.length > 0) {
+        const hasMatch = locFilter.exclude.some(l => person.residence === l || person.origin === l);
+        if (hasMatch) return false;
+      }
+
+      if (!checkCategory(person.career, filters.careers)) return false;
+      if (!checkCategory(person.tripContext, filters.trips)) return false;
 
       // 4. Tag Filters (Include/Exclude)
       const personTags = person.tags || [];
-      
-      // Must have ALL includeTags
-      if (filters.includeTags.length > 0) {
-        const hasAllIncludes = filters.includeTags.every(t => personTags.includes(t));
+      if (filters.tags.include.length > 0) {
+        const hasAllIncludes = filters.tags.include.every(t => personTags.includes(t));
         if (!hasAllIncludes) return false;
       }
-
-      // Must have NONE of excludeTags
-      if (filters.excludeTags.length > 0) {
-        const hasAnyExcludes = filters.excludeTags.some(t => personTags.includes(t));
+      if (filters.tags.exclude.length > 0) {
+        const hasAnyExcludes = filters.tags.exclude.some(t => personTags.includes(t));
         if (hasAnyExcludes) return false;
       }
 
@@ -431,6 +444,7 @@ export default function App() {
       <ProfileModal 
         key={selectedPerson?.id}
         person={selectedPerson} 
+        connections={connections}
         onClose={() => setSelectedPerson(null)} 
         onUpdate={handleUpdatePerson}
         onDelete={handleDeletePerson}
@@ -447,6 +461,7 @@ export default function App() {
 
       {showModal && (
         <AddConnectionForm
+          connections={connections}
           onAddConnection={handleAddConnection}
           onClose={() => setShowModal(false)}
         />
