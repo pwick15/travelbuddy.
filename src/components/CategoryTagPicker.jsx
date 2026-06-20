@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Search, Plus, X, Check, Bookmark, Briefcase, Globe, MapPin } from 'lucide-react';
+import { Search, Plus, X, Check, Bookmark, Briefcase, Globe, MapPin, Edit2, Trash2 } from 'lucide-react';
 
 const CATEGORY_ICONS = {
   career: <Briefcase size={14} />,
   location: <MapPin size={14} />,
   continent: <Globe size={14} />,
-  trip: <Bookmark size={14} />
+  trip: <Bookmark size={14} />,
+  tags: <Bookmark size={14} />
 };
 
 export default function CategoryTagPicker({ 
@@ -13,16 +14,22 @@ export default function CategoryTagPicker({
   options = [], 
   value = '', 
   onChange, 
+  onRename,
+  onDelete,
   placeholder = 'Select or create...' 
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [editingOption, setEditingOption] = useState(null); // { oldVal, newVal }
+  const [deletingOption, setDeletingOption] = useState(null);
   const wrapperRef = useRef(null);
 
   useEffect(() => {
     function handleClickOutside(event) {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
         setIsOpen(false);
+        setEditingOption(null);
+        setDeletingOption(null);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -39,9 +46,37 @@ export default function CategoryTagPicker({
   const showCreateOption = search && !options.some(opt => opt?.toLowerCase() === search.toLowerCase());
 
   const handleSelect = (val) => {
+    if (editingOption || deletingOption) return;
     onChange(val);
     setIsOpen(false);
     setSearch('');
+  };
+
+  const startRename = (e, opt) => {
+    e.stopPropagation();
+    setEditingOption({ oldVal: opt, newVal: opt });
+  };
+
+  const confirmRename = (e) => {
+    e.stopPropagation();
+    if (editingOption && editingOption.newVal.trim() && editingOption.newVal !== editingOption.oldVal) {
+      onRename?.(category, editingOption.oldVal, editingOption.newVal.trim());
+    }
+    setEditingOption(null);
+  };
+
+  const startDelete = (e, opt) => {
+    e.stopPropagation();
+    setDeletingOption(opt);
+  };
+
+  const confirmDelete = (e) => {
+    e.stopPropagation();
+    if (deletingOption) {
+      onDelete?.(category, deletingOption);
+      if (value === deletingOption) onChange('');
+    }
+    setDeletingOption(null);
   };
 
   return (
@@ -128,12 +163,41 @@ export default function CategoryTagPicker({
                   justifyContent: 'space-between',
                   background: value === opt ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
                   color: value === opt ? 'var(--primary)' : 'white',
-                  transition: 'all 0.1s'
+                  transition: 'all 0.1s',
+                  position: 'relative'
                 }}
-                className="dropdown-item"
+                className="dropdown-item group"
               >
-                {opt}
-                {value === opt && <Check size={14} />}
+                {editingOption?.oldVal === opt ? (
+                  <div style={{ display: 'flex', gap: '4px', width: '100%' }} onClick={e => e.stopPropagation()}>
+                    <input 
+                      autoFocus
+                      className="input-field"
+                      style={{ fontSize: '0.8rem', height: '28px', padding: '0 8px' }}
+                      value={editingOption.newVal}
+                      onChange={e => setEditingOption({ ...editingOption, newVal: e.target.value })}
+                      onKeyDown={e => e.key === 'Enter' && confirmRename(e)}
+                    />
+                    <button className="btn-icon" style={{ padding: '4px' }} onClick={confirmRename}><Check size={14} /></button>
+                  </div>
+                ) : deletingOption === opt ? (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }} onClick={e => e.stopPropagation()}>
+                    <span style={{ color: '#EF4444', fontSize: '0.75rem' }}>Delete globally?</span>
+                    <div style={{ display: 'flex', gap: '4px' }}>
+                      <button className="btn-icon" style={{ padding: '4px', color: '#EF4444' }} onClick={confirmDelete}><Check size={14} /></button>
+                      <button className="btn-icon" style={{ padding: '4px' }} onClick={() => setDeletingOption(null)}><X size={14} /></button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <span style={{ flex: 1 }}>{opt}</span>
+                    <div className="item-actions" style={{ display: 'flex', gap: '8px', opacity: 0, transition: 'opacity 0.2s' }}>
+                      <Edit2 size={12} className="hover-bright" onClick={(e) => startRename(e, opt)} />
+                      <Trash2 size={12} className="hover-bright" onClick={(e) => startDelete(e, opt)} style={{ color: 'rgba(239, 68, 68, 0.6)' }} />
+                      {value === opt && <Check size={14} />}
+                    </div>
+                  </>
+                )}
               </div>
             ))}
 
@@ -165,6 +229,9 @@ export default function CategoryTagPicker({
       <style>{`
         .dropdown-item:hover {
           background: rgba(255,255,255,0.08) !important;
+        }
+        .dropdown-item:hover .item-actions {
+          opacity: 1 !important;
         }
         .hover-bright:hover {
           color: white !important;

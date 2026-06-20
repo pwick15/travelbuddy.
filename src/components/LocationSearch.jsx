@@ -3,18 +3,19 @@ import { Search, MapPin, Loader2 } from 'lucide-react';
 
 export default function LocationSearch({ value, onChange, placeholder = "Search location..." }) {
   const [query, setQuery] = useState(value || '');
+  const [prevValue, setPrevValue] = useState(value || '');
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const searchTimeout = useRef(null);
   const containerRef = useRef(null);
 
-  useEffect(() => {
-    // Sync internal query with external value if it changes
-    if (value !== query && !showDropdown) {
+  if (value !== prevValue) {
+    setPrevValue(value || '');
+    if (!showDropdown) {
       setQuery(value || '');
     }
-  }, [value]);
+  }
 
   useEffect(() => {
     const handleClickOutside = (event) => {

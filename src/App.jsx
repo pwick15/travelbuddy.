@@ -341,6 +341,73 @@ export default function App() {
     persistToDisk(newConnections);
   };
 
+  const handleRenameGlobalOption = async (category, oldVal, newVal) => {
+    if (!newVal || oldVal === newVal) return;
+
+    const updated = connections.map(c => {
+      const person = { ...c };
+      if (category === 'tags') {
+        person.tags = (person.tags || []).map(t => t === oldVal ? newVal : t);
+      } else if (category === 'location') {
+        if (person.residence === oldVal) person.residence = newVal;
+        if (person.origin === oldVal) person.origin = newVal;
+      } else if (category === 'career') {
+        if (person.career === oldVal) person.career = newVal;
+      } else if (category === 'trip') {
+        if (person.tripContext === oldVal) person.tripContext = newVal;
+      } else if (category === 'continent') {
+        if (person.continent === oldVal) person.continent = newVal;
+      }
+      return person;
+    });
+
+    setConnections(updated);
+    persistToDisk(updated);
+    
+    // Update selection if it was affected
+    if (selectedPerson) {
+      const affected = updated.find(p => p.id === selectedPerson.id);
+      if (affected) {
+        setSelectedPerson({
+          ...affected,
+          age: calculateCurrentAge(affected.createdAt, affected.age)
+        });
+      }
+    }
+  };
+
+  const handleDeleteGlobalOption = async (category, val) => {
+    const updated = connections.map(c => {
+      const person = { ...c };
+      if (category === 'tags') {
+        person.tags = (person.tags || []).filter(t => t !== val);
+      } else if (category === 'location') {
+        if (person.residence === val) { person.residence = ''; person.lat = 0; person.lng = 0; }
+        if (person.origin === val) person.origin = '';
+      } else if (category === 'career') {
+        if (person.career === val) person.career = '';
+      } else if (category === 'trip') {
+        if (person.tripContext === val) person.tripContext = '';
+      } else if (category === 'continent') {
+        if (person.continent === val) person.continent = '';
+      }
+      return person;
+    });
+
+    setConnections(updated);
+    persistToDisk(updated);
+
+    if (selectedPerson) {
+      const affected = updated.find(p => p.id === selectedPerson.id);
+      if (affected) {
+        setSelectedPerson({
+          ...affected,
+          age: calculateCurrentAge(affected.createdAt, affected.age)
+        });
+      }
+    }
+  };
+
   const handleDeletePerson = async (id) => {
     const newConnections = connections.filter(c => c.id !== id);
     setConnections(newConnections);
@@ -448,6 +515,8 @@ export default function App() {
         onClose={() => setSelectedPerson(null)} 
         onUpdate={handleUpdatePerson}
         onDelete={handleDeletePerson}
+        onRenameOption={handleRenameGlobalOption}
+        onDeleteOption={handleDeleteGlobalOption}
       />
 
       <GroupPicker 
@@ -464,6 +533,8 @@ export default function App() {
           connections={connections}
           onAddConnection={handleAddConnection}
           onClose={() => setShowModal(false)}
+          onRenameOption={handleRenameGlobalOption}
+          onDeleteOption={handleDeleteGlobalOption}
         />
       )}
       {showPlacesModal && (

@@ -118,23 +118,6 @@ export default function Sidebar({
     });
   };
 
-  const getFilterStyle = (state) => {
-    if (state === 1) return { // Include
-      background: 'rgba(34, 197, 94, 0.2)',
-      color: '#4ADE80',
-      borderColor: '#22C55E'
-    };
-    if (state === -1) return { // Exclude
-      background: 'rgba(239, 68, 68, 0.2)',
-      color: '#F87171',
-      borderColor: '#EF4444'
-    };
-    return { // Ignore
-      background: 'transparent',
-      color: 'var(--text-muted)',
-      borderColor: 'rgba(255,255,255,0.15)'
-    };
-  };
 
   return (
     <div className={`sidebar glass-panel ${!isOpen ? 'collapsed' : ''}`}>
@@ -312,13 +295,29 @@ export default function Sidebar({
                         {person.residence || person.origin || 'Unknown Location'}
                       </div>
                       {person.tags && person.tags.length > 0 && (
-                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '4px' }}>
+                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '6px' }}>
                           {person.tags.slice(0, 3).map(tag => (
-                            <span key={tag} style={{ fontSize: '0.6rem', padding: '1px 5px', borderRadius: '4px', background: 'rgba(255,255,255,0.05)', color: 'var(--text-muted)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                            <span 
+                              key={tag} 
+                              style={{ 
+                                fontSize: '0.6rem', 
+                                padding: '2px 8px', 
+                                borderRadius: '12px', 
+                                background: 'rgba(129, 140, 248, 0.1)', 
+                                color: '#818CF8', 
+                                border: '1px solid rgba(129, 140, 248, 0.2)',
+                                fontWeight: '600',
+                                letterSpacing: '0.02em'
+                              }}
+                            >
                               {tag}
                             </span>
                           ))}
-                          {person.tags.length > 3 && <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)' }}>+{person.tags.length - 3}</span>}
+                          {person.tags.length > 3 && (
+                            <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)', fontWeight: '600', alignSelf: 'center', marginLeft: '2px' }}>
+                              +{person.tags.length - 3}
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>

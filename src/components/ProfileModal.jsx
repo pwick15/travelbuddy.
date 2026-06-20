@@ -1,19 +1,19 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { X, Briefcase, MapPin, Heart, Target, GraduationCap, Quote, Edit2, Check, Trash2, Info, MessageSquare, Handshake, Globe, Home, Save, Loader2, Bookmark } from 'lucide-react';
 import LocationSearch from './LocationSearch';
 import CategoryTagPicker from './CategoryTagPicker';
 
-export default function ProfileModal({ person, onClose, onUpdate, onDelete, connections = [] }) {
+export default function ProfileModal({ person, onClose, onUpdate, onDelete, connections = [], onRenameOption, onDeleteOption }) {
   const [localPerson, setLocalPerson] = useState(null);
+  const [prevPerson, setPrevPerson] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [activeLocationField, setActiveLocationField] = useState(null); // 'residence' | 'origin' | null
 
-  useEffect(() => {
-    if (person) {
-      setLocalPerson({ ...person });
-    }
-  }, [person]);
+  if (person !== prevPerson) {
+    setPrevPerson(person);
+    setLocalPerson(person ? { ...person } : null);
+  }
 
   const triggerUpdate = useCallback((updatedData) => {
     setIsSaving(true);
@@ -25,6 +25,11 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete, conn
   const uniqueCareers = useMemo(() => Array.from(new Set(connections.map(c => c.career).filter(Boolean))), [connections]);
   const uniqueTrips = useMemo(() => Array.from(new Set(connections.map(c => c.tripContext).filter(Boolean))), [connections]);
   const uniqueLocations = useMemo(() => Array.from(new Set(connections.flatMap(c => [c.residence, c.origin]).filter(Boolean))), [connections]);
+  const allUniqueTags = useMemo(() => {
+    const tags = new Set();
+    connections.forEach(c => (c.tags || []).forEach(t => tags.add(t)));
+    return Array.from(tags).sort();
+  }, [connections]);
 
   if (!person || !localPerson) return null;
 
@@ -34,7 +39,7 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete, conn
   };
 
   const handleBlur = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
     if (localPerson[name] !== person[name]) {
       triggerUpdate(localPerson);
     }
@@ -55,20 +60,6 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete, conn
     const updated = { ...localPerson, [field]: !localPerson[field] };
     setLocalPerson(updated);
     triggerUpdate(updated);
-  };
-
-  const handleAddTag = (e) => {
-    if (e.key === 'Enter' && e.target.value.trim()) {
-      e.preventDefault();
-      const newTag = e.target.value.trim();
-      const currentTags = localPerson.tags || [];
-      if (!currentTags.includes(newTag)) {
-        const updated = { ...localPerson, tags: [...currentTags, newTag] };
-        setLocalPerson(updated);
-        triggerUpdate(updated);
-      }
-      e.target.value = '';
-    }
   };
 
   const handleRemoveTag = (tagToRemove) => {
@@ -128,27 +119,22 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete, conn
             ))}
 
             <div style={{ position: 'relative' }}>
-                <input 
-                    type="text" 
-                    placeholder="+ New Tag" 
-                    onKeyDown={handleAddTag}
-                    style={{ 
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        padding: '6px 12px',
-                        borderRadius: '20px',
-                        border: '1px dashed rgba(255,255,255,0.2)',
-                        background: 'rgba(255,255,255,0.05)',
-                        color: 'white',
-                        fontSize: '0.75rem',
-                        fontWeight: '600',
-                        outline: 'none',
-                        width: '100px',
-                        transition: 'all 0.2s'
+                <CategoryTagPicker 
+                    category="tags"
+                    options={allUniqueTags}
+                    value=""
+                    onChange={(val) => {
+                        if (!val) return;
+                        const currentTags = localPerson.tags || [];
+                        if (!currentTags.includes(val)) {
+                            const updated = { ...localPerson, tags: [...currentTags, val] };
+                            setLocalPerson(updated);
+                            triggerUpdate(updated);
+                        }
                     }}
-                    onFocus={(e) => e.target.style.width = '140px'}
-                    onBlur={(e) => e.target.style.width = '100px'}
+                    onRename={onRenameOption}
+                    onDelete={onDeleteOption}
+                    placeholder="+ New Tag"
                 />
             </div>
           </div>
@@ -205,6 +191,8 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete, conn
                     setLocalPerson(updated);
                     triggerUpdate(updated);
                   }}
+                  onRename={onRenameOption}
+                  onDelete={onDeleteOption}
                   placeholder="Career / Role"
                 />
              </div>
@@ -239,6 +227,8 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete, conn
                         if (!existing) setActiveLocationField('residence');
                         else setActiveLocationField(null);
                       }}
+                      onRename={onRenameOption}
+                      onDelete={onDeleteOption}
                     />
                     {activeLocationField === 'residence' && (
                         <div style={{ marginTop: '4px' }}>
@@ -260,6 +250,8 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete, conn
                         if (!existing && val) setActiveLocationField('origin');
                         else setActiveLocationField(null);
                       }}
+                      onRename={onRenameOption}
+                      onDelete={onDeleteOption}
                     />
                     {activeLocationField === 'origin' && (
                         <div style={{ marginTop: '4px' }}>
@@ -324,6 +316,8 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete, conn
                       setLocalPerson(updated);
                       triggerUpdate(updated);
                     }}
+                    onRename={onRenameOption}
+                    onDelete={onDeleteOption}
                   />
                 }
             />

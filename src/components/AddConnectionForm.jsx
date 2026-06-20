@@ -4,7 +4,7 @@ import LocationSearch from './LocationSearch';
 import CategoryTagPicker from './CategoryTagPicker';
 import './components.css';
 
-export default function AddConnectionForm({ onAddConnection, onClose, connections = [] }) {
+export default function AddConnectionForm({ onAddConnection, onClose, connections = [], onRenameOption, onDeleteOption }) {
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [origin, setOrigin] = useState('');
@@ -101,6 +101,8 @@ export default function AddConnectionForm({ onAddConnection, onClose, connection
                   options={uniqueCareers}
                   value={career}
                   onChange={setCareer}
+                  onRename={onRenameOption}
+                  onDelete={onDeleteOption}
                   placeholder="e.g. Software Engineer"
                 />
               </div>
@@ -120,6 +122,8 @@ export default function AddConnectionForm({ onAddConnection, onClose, connection
                        // Optional: auto-fill residence if empty? Maybe not.
                     }
                   }}
+                  onRename={onRenameOption}
+                  onDelete={onDeleteOption}
                   placeholder="Select existing or search below..."
                 />
                 <div style={{ marginTop: '8px' }}>
@@ -145,6 +149,8 @@ export default function AddConnectionForm({ onAddConnection, onClose, connection
                     setCoordinates({ lat: existing.lat, lng: existing.lng });
                   }
                 }}
+                onRename={onRenameOption}
+                onDelete={onDeleteOption}
                 placeholder="Select existing or search below..."
               />
               <div style={{ marginTop: '8px' }}>
@@ -166,6 +172,8 @@ export default function AddConnectionForm({ onAddConnection, onClose, connection
                   options={uniqueTrips}
                   value={tripContext}
                   onChange={setTripContext}
+                  onRename={onRenameOption}
+                  onDelete={onDeleteOption}
                   placeholder="e.g. Euro Summer 2025"
                 />
               </div>
