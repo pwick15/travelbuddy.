@@ -21,6 +21,21 @@ const CONNECTIONS_FILE = path.join(__dirname, 'src', 'data', 'connections.json')
 const VISITED_FILE = path.join(__dirname, 'src', 'data', 'visited.json');
 const VISITED_COUNTRIES_FILE = path.join(__dirname, 'src', 'data', 'visited_countries.json');
 
+// Auto-initialize files from templates if missing on start
+const CONNECTIONS_TEMPLATE = path.join(__dirname, 'src', 'data', 'connections-template.json');
+const VISITED_TEMPLATE = path.join(__dirname, 'src', 'data', 'visited-template.json');
+const VISITED_COUNTRIES_TEMPLATE = path.join(__dirname, 'src', 'data', 'visited_countries-template.json');
+
+if (!fs.existsSync(CONNECTIONS_FILE) && fs.existsSync(CONNECTIONS_TEMPLATE)) {
+  fs.copyFileSync(CONNECTIONS_TEMPLATE, CONNECTIONS_FILE);
+}
+if (!fs.existsSync(VISITED_FILE) && fs.existsSync(VISITED_TEMPLATE)) {
+  fs.copyFileSync(VISITED_TEMPLATE, VISITED_FILE);
+}
+if (!fs.existsSync(VISITED_COUNTRIES_FILE) && fs.existsSync(VISITED_COUNTRIES_TEMPLATE)) {
+  fs.copyFileSync(VISITED_COUNTRIES_TEMPLATE, VISITED_COUNTRIES_FILE);
+}
+
 const XAI_API_KEY = process.env.XAI_API_KEY || process.env.xai_api_key;
 const xai = XAI_API_KEY ? new OpenAI({ 
     apiKey: XAI_API_KEY,

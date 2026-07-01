@@ -8,8 +8,8 @@ import AddVisitedPlaceForm from './components/AddVisitedPlaceForm';
 import GroupPicker from './components/GroupPicker';
 import BulkImportModal from './components/BulkImportModal';
 import TravelLog from './components/TravelLog';
-import initialData from './data/connections.json';
-import initialPlaces from './data/visited.json';
+import initialData from './data/connections-template.json';
+import initialPlaces from './data/visited-template.json';
 import './components/components.css';
 
 const COUNTRY_TO_CONTINENT = {
