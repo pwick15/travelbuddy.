@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, User, Users, ChevronLeft, ChevronRight, Filter, FilterX, MapPin, Briefcase, Bookmark, X, Check, Handshake, Heart, Globe, Plus } from 'lucide-react';
+import { Search, User, Users, ChevronLeft, ChevronRight, Filter, FilterX, MapPin, Briefcase, Bookmark, X, Check, Handshake, Heart, Globe, Plus, UploadCloud } from 'lucide-react';
 import ExportButton from './ExportButton';
 
 const CONTINENTS = ['Africa', 'Antarctica', 'Asia', 'Europe', 'North America', 'Oceania', 'South America'];
@@ -13,9 +13,13 @@ export default function Sidebar({
   onClick, 
   hoveredId, 
   isOpen, 
-  onToggle 
+  onToggle,
+  onShowManualAdd,
+  onShowBulkAdd,
+  onShowJsonAdd
 }) {
   const [showFilterPanel, setShowFilterPanel] = useState(false);
+  const [showAddDropdown, setShowAddDropdown] = useState(false);
 
   // 1. Compute dynamic unique dropdown options
   const uniqueLocations = useMemo(() => {
@@ -127,37 +131,90 @@ export default function Sidebar({
       title={!isOpen ? "Show Connections" : undefined}
     >
       {!isOpen ? (
-        <Users size={22} color="white" />
+        <Users size={22} color="#F97316" />
       ) : (
         <>
           <div className="sidebar-header" style={{ marginBottom: '1.25rem', position: 'relative' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h1 style={{ fontSize: '1.6rem', margin: 0 }}>Connections</h1>
-              <button 
-                className="sidebar-toggle-btn" 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggle();
-                }}
-                title="Minimize Panel"
-                style={{
-                  background: 'var(--hover-bg)',
-                  border: '1px solid var(--surface-border)',
-                  borderRadius: '50%',
-                  width: '32px',
-                  height: '32px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--text-main)',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--hover-border)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'var(--hover-bg)'}
-              >
-                <ChevronLeft size={16} />
-              </button>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <div className="add-connection-dropdown-wrapper" style={{ position: 'relative' }}>
+                  <button 
+                    className="sidebar-toggle-btn" 
+                    onClick={(e) => { e.stopPropagation(); setShowAddDropdown(!showAddDropdown); }}
+                    title="Add Connection"
+                    style={{
+                      background: 'var(--hover-bg)',
+                      border: '1px solid var(--surface-border)',
+                      borderRadius: '50%',
+                      width: '32px',
+                      height: '32px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#F97316',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--hover-border)'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = 'var(--hover-bg)'}
+                  >
+                    <Plus size={16} />
+                  </button>
+                  
+                  {showAddDropdown && (
+                    <div className="add-dropdown-menu" style={{ top: '40px', right: '0' }}>
+                      <button onClick={() => { setShowAddDropdown(false); onShowManualAdd && onShowManualAdd(); }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
+                          <User size={14} color="var(--primary)" />
+                          Add Manually
+                        </div>
+                        <span className="tooltip-badge">Standard single connection form</span>
+                      </button>
+                      <button onClick={() => { setShowAddDropdown(false); onShowBulkAdd && onShowBulkAdd(); }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
+                          <Users size={14} color="#10B981" />
+                          AI Note Extraction (Grok)
+                        </div>
+                        <span className="tooltip-badge">Extract multiple contacts from raw notes or chat logs</span>
+                      </button>
+                      <button onClick={() => { setShowAddDropdown(false); onShowJsonAdd && onShowJsonAdd(); }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
+                          <UploadCloud size={14} color="#38BDF8" />
+                          JSON Import
+                        </div>
+                        <span className="tooltip-badge">Load connections from JSON backup files</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button 
+                  className="sidebar-toggle-btn" 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggle();
+                  }}
+                  title="Minimize Panel"
+                  style={{
+                    background: 'var(--hover-bg)',
+                    border: '1px solid var(--surface-border)',
+                    borderRadius: '50%',
+                    width: '32px',
+                    height: '32px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'var(--text-main)',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = 'var(--hover-border)'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = 'var(--hover-bg)'}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+              </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.78rem', margin: 0 }}>

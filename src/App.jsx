@@ -496,7 +496,7 @@ export default function App() {
           color: 'var(--text-main)',
           display: 'flex',
           alignItems: 'center',
-          gap: '8px'
+          gap: '2px'
         }}>
           travelbuddy<span style={{ color: '#F97316' }}>.</span>
         </h1>
@@ -505,68 +505,31 @@ export default function App() {
       {/* Main Content Wrapper */}
       <div style={{ flex: 1, position: 'relative', overflow: 'hidden', width: '100%' }}>
         
-        {/* Centered Control Pill with Mode Toggle & Add Dropdown */}
         <div className="centered-control-pill">
           <div className="switcher-tab-container">
-          <button
-            onClick={() => setViewMode('connections')}
-            className={`switch-tab-btn ${viewMode === 'connections' ? 'active' : ''}`}
-          >
-            Connections
-          </button>
-          <button
-            onClick={() => setViewMode('places')}
-            className={`switch-tab-btn ${viewMode === 'places' ? 'active' : ''}`}
-          >
-            Travel Log
-          </button>
-        </div>
-        
-        <button
-          onClick={() => setTheme(prev => prev === 'dark' ? 'light' : 'dark')}
-          className="btn-circle-add"
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          style={{ background: 'var(--surface)', border: '1px solid var(--surface-border)' }}
-        >
-          {theme === 'dark' ? <Sun size={18} color="var(--text-main)" /> : <Moon size={18} color="var(--text-main)" />}
-        </button>
-
-        <div className="add-connection-dropdown-wrapper">
-          <button 
-            className="btn-circle-add" 
-            onClick={() => setShowAddDropdown(!showAddDropdown)}
-            title="Add Connection Options"
-          >
-            <Plus size={20} />
-          </button>
+            <button
+              onClick={() => setViewMode('connections')}
+              className={`switch-tab-btn ${viewMode === 'connections' ? 'active' : ''}`}
+            >
+              Connections
+            </button>
+            <button
+              onClick={() => setViewMode('places')}
+              className={`switch-tab-btn ${viewMode === 'places' ? 'active' : ''}`}
+            >
+              Travel Log
+            </button>
+          </div>
           
-          {showAddDropdown && (
-            <div className="add-dropdown-menu">
-              <button onClick={() => { setShowAddDropdown(false); setShowModal(true); }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
-                  <User size={14} color="var(--primary)" />
-                  Add Manually
-                </div>
-                <span className="tooltip-badge">Standard single connection form</span>
-              </button>
-              <button onClick={() => { setShowAddDropdown(false); setShowBulkImportModal(true); }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
-                  <Users size={14} color="#10B981" />
-                  AI Note Extraction (Grok)
-                </div>
-                <span className="tooltip-badge">Extract multiple contacts from raw notes or chat logs</span>
-              </button>
-              <button onClick={() => { setShowAddDropdown(false); setShowJsonImportModal(true); }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
-                  <UploadCloud size={14} color="#38BDF8" />
-                  JSON Import
-                </div>
-                <span className="tooltip-badge">Load connections from JSON backup files</span>
-              </button>
-            </div>
-          )}
+          <button
+            onClick={() => setTheme(prev => prev === 'dark' ? 'light' : 'dark')}
+            className="btn-circle-add"
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            style={{ background: 'var(--surface)', border: '1px solid var(--surface-border)' }}
+          >
+            {theme === 'dark' ? <Sun size={18} color="var(--text-main)" /> : <Moon size={18} color="var(--text-main)" />}
+          </button>
         </div>
-      </div>
 
       {viewMode === 'connections' && (
         <Sidebar 
@@ -579,6 +542,9 @@ export default function App() {
           onClick={(person) => setSelectedPerson(person)}
           isOpen={isSidebarOpen}
           onToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+          onShowManualAdd={() => setShowModal(true)}
+          onShowBulkAdd={() => setShowBulkImportModal(true)}
+          onShowJsonAdd={() => setShowJsonImportModal(true)}
         />
       )}
 
