@@ -12,7 +12,8 @@ export default function GlobeView({
   onHover = () => {},
   onClick = () => {},
   onClusterClick = () => {},
-  sidebarOpen = true
+  sidebarOpen = true,
+  theme = 'dark'
 }) {
   const globeEl = useRef();
   const [dimensions, setDimensions] = useState({ width: window.innerWidth, height: window.innerHeight });
@@ -124,9 +125,9 @@ export default function GlobeView({
         ref={globeEl}
         width={dimensions.width - (sidebarOpen ? 360 : 80)} 
         height={dimensions.height}
-        globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
+        globeImageUrl={theme === 'light' ? "//unpkg.com/three-globe/example/img/earth-day.jpg" : "//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"}
         bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
-        backgroundImageUrl="//unpkg.com/three-globe/example/img/night-sky.png"
+        backgroundImageUrl={theme === 'light' ? "" : "//unpkg.com/three-globe/example/img/night-sky.png"}
         pointsTransitionDuration={500}
 
         // --- Connections Layer (Points/Bars) ---
@@ -136,8 +137,13 @@ export default function GlobeView({
         pointAltitude={d => d.isCluster ? (d.clusterSize * 0.03) : 0.02}
         pointRadius={d => d.isCluster ? 0.45 : 0.35}
         pointColor={d => {
-          if (hoveredId === d.id) return '#FCD34D';
-          return d.isCluster ? '#F59E0B' : '#10B981';
+          if (hoveredId === d.id) {
+            return theme === 'light' ? '#D97706' : '#FCD34D';
+          }
+          if (d.isCluster) {
+            return theme === 'light' ? '#B45309' : '#F59E0B';
+          }
+          return theme === 'light' ? '#047857' : '#10B981';
         }}
         pointLabel={null}
         onPointHover={(d) => onHover(d)}

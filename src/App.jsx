@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, MapPin, UploadCloud, Users, User } from 'lucide-react';
+import { Plus, MapPin, UploadCloud, Users, User, Sun, Moon } from 'lucide-react';
 import GlobeView from './components/GlobeView';
 import Sidebar from './components/Sidebar';
 import ProfileModal from './components/ProfileModal';
@@ -72,6 +72,7 @@ function calculateCurrentAge(createdAt, originalAge) {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState('dark');
   const [viewMode, setViewMode] = useState('connections'); // 'connections' | 'places'
   const [placesView, setPlacesView] = useState('cities'); // 'cities' | 'countries'
   const [showModal, setShowModal] = useState(false);
@@ -473,7 +474,7 @@ export default function App() {
   };
 
   return (
-    <div className="app-container">
+    <div className="app-container" data-theme={theme}>
       {/* Centered Control Pill with Mode Toggle & Add Dropdown */}
       <div className="centered-control-pill">
         <div className="switcher-tab-container">
@@ -491,6 +492,15 @@ export default function App() {
           </button>
         </div>
         
+        <button
+          onClick={() => setTheme(prev => prev === 'dark' ? 'light' : 'dark')}
+          className="btn-circle-add"
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          style={{ background: 'var(--surface)', border: '1px solid var(--surface-border)' }}
+        >
+          {theme === 'dark' ? <Sun size={18} color="var(--text-main)" /> : <Moon size={18} color="var(--text-main)" />}
+        </button>
+
         <div className="add-connection-dropdown-wrapper">
           <button 
             className="btn-circle-add" 
@@ -555,6 +565,7 @@ export default function App() {
             onClick={(p) => setSelectedPerson(p)}
             onClusterClick={(people) => setSelectedCluster(people)}
             sidebarOpen={isSidebarOpen}
+            theme={theme}
           />
         </div>
       ) : (
@@ -562,6 +573,7 @@ export default function App() {
           <TravelLog
             visitedCountries={visitedCountries}
             onToggleVisitedCountry={handleToggleVisitedCountry}
+            theme={theme}
           />
         </div>
       )}

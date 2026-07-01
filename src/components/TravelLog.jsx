@@ -82,9 +82,9 @@ function getSVGPath(geometry, width, height) {
 
 export default function TravelLog({
   visitedCountries = [], // Array of ISO_A2 codes
-  onToggleVisitedCountry = () => {}
+  onToggleVisitedCountry = () => {},
+  theme = 'dark'
 }) {
-  const [mapTheme, setMapTheme] = useState('black'); // 'black' | 'white'
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCountryCode, setSelectedCountryCode] = useState(null);
   
@@ -298,16 +298,16 @@ export default function TravelLog({
       position: 'relative',
       background: 'var(--bg-color)',
       overflow: 'hidden',
-      '--text-main': mapTheme === 'black' ? '#f8fafc' : '#0f172a',
-      '--text-muted': mapTheme === 'black' ? '#94a3b8' : '#64748b',
-      '--glass-bg': mapTheme === 'black' ? 'rgba(15, 23, 42, 0.7)' : 'rgba(255, 255, 255, 0.75)',
-      '--glass-border': mapTheme === 'black' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.1)',
-      '--panel-shadow': mapTheme === 'black' ? '0 20px 50px -15px rgba(0, 0, 0, 0.6)' : '0 20px 50px -15px rgba(0, 0, 0, 0.1)',
-      '--input-bg': mapTheme === 'black' ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.05)',
-      '--input-color': mapTheme === 'black' ? '#fff' : '#0f172a',
-      '--dropdown-bg': mapTheme === 'black' ? '#0e1322' : '#ffffff',
-      '--dropdown-shadow': mapTheme === 'black' ? '0 8px 24px rgba(0,0,0,0.8)' : '0 8px 24px rgba(0,0,0,0.1)',
-      '--divider-color': mapTheme === 'black' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'
+      '--text-main': theme === 'dark' ? '#f8fafc' : '#0f172a',
+      '--text-muted': theme === 'dark' ? '#94a3b8' : '#64748b',
+      '--glass-bg': theme === 'dark' ? 'rgba(15, 23, 42, 0.7)' : 'rgba(255, 255, 255, 0.75)',
+      '--glass-border': theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.1)',
+      '--panel-shadow': theme === 'dark' ? '0 20px 50px -15px rgba(0, 0, 0, 0.6)' : '0 20px 50px -15px rgba(0, 0, 0, 0.1)',
+      '--input-bg': theme === 'dark' ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.05)',
+      '--input-color': theme === 'dark' ? '#fff' : '#0f172a',
+      '--dropdown-bg': theme === 'dark' ? '#0e1322' : '#ffffff',
+      '--dropdown-shadow': theme === 'dark' ? '0 8px 24px rgba(0,0,0,0.8)' : '0 8px 24px rgba(0,0,0,0.1)',
+      '--divider-color': theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'
     }}>
       {/* Sidebar Panel */}
       <div className="sidebar-floating-panel glass-panel" style={{
@@ -637,30 +637,6 @@ export default function TravelLog({
           gap: '0.75rem',
           zIndex: 5
         }}>
-          {/* Unified Theme Toggler Button */}
-          <button
-            onClick={() => setMapTheme(prev => prev === 'black' ? 'white' : 'black')}
-            className="btn-icon"
-            title={mapTheme === 'black' ? 'Switch to Light Map' : 'Switch to Dark Map'}
-            style={{
-              width: '36px',
-              height: '36px',
-              border: 'none',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'var(--glass-bg)',
-              backdropFilter: 'blur(10px)',
-              border: 'var(--glass-border)',
-              color: 'var(--text-main)',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            {mapTheme === 'black' ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-
           {/* Zoom Controls */}
           <div className="glass-panel" style={{
             display: 'flex',
@@ -698,7 +674,7 @@ export default function TravelLog({
             setHoveredCountry(null);
           }}
           style={{
-            background: mapTheme === 'black' ? '#0b0f19' : '#eef2f6',
+            background: theme === 'dark' ? '#0b0f19' : 'linear-gradient(135deg, #e4f0fa 0%, #c6ddf3 100%)',
             transition: 'background-color 0.3s ease',
             display: 'block',
             userSelect: 'none'
@@ -715,14 +691,14 @@ export default function TravelLog({
               let strokeColor = '';
               let hoverColor = '';
               
-              if (mapTheme === 'black') {
+              if (theme === 'dark') {
                 fillColor = isVisited ? '#E07A5F' : '#1e293b'; // Terracotta orange / premium dark slate
                 strokeColor = isSelected ? '#38bdf8' : '#0f172a'; // Vibrant sky blue for selected / deep slate outline
                 hoverColor = isVisited ? '#e78a72' : '#334155'; // Terracotta hover / slate-700 hover
               } else {
-                fillColor = isVisited ? '#E07A5F' : '#ffffff'; // Terracotta orange / crisp white
-                strokeColor = isSelected ? '#0ea5e9' : '#cbd5e1'; // Vibrant blue for selected / slate-300 outline
-                hoverColor = isVisited ? '#e78a72' : '#f1f5f9'; // Terracotta hover / slightly off-white hover
+                fillColor = isVisited ? '#E07A5F' : '#A9C8E6'; // Terracotta orange / soft pastel blue
+                strokeColor = isSelected ? '#0284C7' : '#FFFFFF'; // Deep vibrant blue for selected / crisp white outline
+                hoverColor = isVisited ? '#e78a72' : '#94B9DF'; // Terracotta hover / slightly darker pastel blue hover
               }
 
               const isHovered = hoveredCountry && country.id && hoveredCountry.id === country.id;
@@ -732,7 +708,7 @@ export default function TravelLog({
                   key={country.id}
                   d={country.path}
                   fill={isHovered ? hoverColor : fillColor}
-                  stroke={isHovered ? (mapTheme === 'black' ? '#64748b' : '#94a3b8') : strokeColor}
+                  stroke={isHovered ? (theme === 'dark' ? '#64748b' : '#ffffff') : strokeColor}
                   strokeWidth={isSelected ? 1.8 / zoom : (isHovered ? 1.2 / zoom : 0.6 / zoom)}
                   style={{
                     cursor: 'pointer',
