@@ -16,7 +16,6 @@ export default function AddConnectionForm({ onAddConnection, onClose, connection
   const [otherInfo, setOtherInfo] = useState('');
   
   // New Fields
-  const [tripContext, setTripContext] = useState('');
   const [superpower, setSuperpower] = useState('');
   const [currentChallenge, setCurrentChallenge] = useState('');
   const [learnt, setLearnt] = useState('');
@@ -31,7 +30,6 @@ export default function AddConnectionForm({ onAddConnection, onClose, connection
 
   // Extract unique options for TagPickers
   const uniqueCareers = useMemo(() => Array.from(new Set(connections.map(c => c.career).filter(Boolean))), [connections]);
-  const uniqueTrips = useMemo(() => Array.from(new Set(connections.map(c => c.tripContext).filter(Boolean))), [connections]);
   const uniqueLocations = useMemo(() => Array.from(new Set(connections.flatMap(c => [c.residence, c.origin]).filter(Boolean))), [connections]);
 
   const handleAddTag = (e) => {
@@ -53,7 +51,7 @@ export default function AddConnectionForm({ onAddConnection, onClose, connection
     if (!name || (!residence && !origin)) return;
     onAddConnection({ 
       name, age, origin, residence, contactMethod, contactHandle, career, hobbies, otherInfo,
-      tripContext, superpower, currentChallenge, learnt, coreMemory,
+      superpower, currentChallenge, learnt, coreMemory,
       notes, rawExcerpt, tags,
       isCareerCollaborator,
       isLifelongFriend,
@@ -62,7 +60,7 @@ export default function AddConnectionForm({ onAddConnection, onClose, connection
     });
     // Reset all
     setName(''); setAge(''); setOrigin(''); setResidence(''); setContactMethod(''); setContactHandle(''); setCareer(''); setHobbies(''); setOtherInfo('');
-    setTripContext(''); setSuperpower(''); setCurrentChallenge(''); setLearnt(''); setCoreMemory('');
+    setSuperpower(''); setCurrentChallenge(''); setLearnt(''); setCoreMemory('');
     setNotes(''); setRawExcerpt(''); setTags([]); setTagInput('');
     setIsCareerCollaborator(false);
     setIsLifelongFriend(false);
@@ -165,18 +163,7 @@ export default function AddConnectionForm({ onAddConnection, onClose, connection
               </div>
             </div>
             
-            <div className="form-group">
-                <label className="form-label">Trip / Life Chapter</label>
-                <CategoryTagPicker 
-                  category="trip"
-                  options={uniqueTrips}
-                  value={tripContext}
-                  onChange={setTripContext}
-                  onRename={onRenameOption}
-                  onDelete={onDeleteOption}
-                  placeholder="e.g. Euro Summer 2025"
-                />
-              </div>
+
           </div>
 
           <div className="form_section">

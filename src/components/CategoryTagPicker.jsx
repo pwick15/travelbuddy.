@@ -89,8 +89,8 @@ export default function CategoryTagPicker({
           gap: '8px',
           padding: '8px 12px',
           borderRadius: '12px',
-          background: 'rgba(255,255,255,0.05)',
-          border: '1px solid rgba(255,255,255,0.1)',
+          background: 'var(--hover-bg)',
+          border: '1px solid var(--surface-border)',
           cursor: 'pointer',
           minHeight: '40px',
           transition: 'all 0.2s'
@@ -100,7 +100,7 @@ export default function CategoryTagPicker({
           {CATEGORY_ICONS[category] || <Bookmark size={14} />}
         </span>
         {value ? (
-          <span style={{ fontSize: '0.9rem', fontWeight: '500', color: 'white', flex: 1 }}>{value}</span>
+          <span style={{ fontSize: '0.9rem', fontWeight: '500', color: 'var(--text-main)', flex: 1 }}>{value}</span>
         ) : (
           <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', flex: 1 }}>{placeholder}</span>
         )}
@@ -127,8 +127,11 @@ export default function CategoryTagPicker({
           flexDirection: 'column',
           gap: '4px',
           animation: 'modal-fade-in 0.2s ease',
-          boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
-          border: '1px solid rgba(255,255,255,0.1)'
+          boxShadow: 'var(--glass-shadow)',
+          border: 'var(--glass-border)',
+          background: 'var(--dropdown-bg)',
+          backdropFilter: 'none',
+          WebkitBackdropFilter: 'none'
         }}>
           <div style={{ position: 'relative', marginBottom: '4px' }}>
             <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', opacity: 0.5 }} />
@@ -162,7 +165,7 @@ export default function CategoryTagPicker({
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   background: value === opt ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
-                  color: value === opt ? 'var(--primary)' : 'white',
+                  color: value === opt ? 'var(--primary)' : 'var(--text-main)',
                   transition: 'all 0.1s',
                   position: 'relative'
                 }}
@@ -213,7 +216,7 @@ export default function CategoryTagPicker({
                   alignItems: 'center',
                   gap: '8px',
                   color: 'var(--primary)',
-                  borderTop: '1px solid rgba(255,255,255,0.05)',
+                  borderTop: '1px solid var(--surface-border)',
                   marginTop: '4px'
                 }}
                 className="dropdown-item"
@@ -228,13 +231,13 @@ export default function CategoryTagPicker({
 
       <style>{`
         .dropdown-item:hover {
-          background: rgba(255,255,255,0.08) !important;
+          background: var(--hover-bg) !important;
         }
         .dropdown-item:hover .item-actions {
           opacity: 1 !important;
         }
         .hover-bright:hover {
-          color: white !important;
+          color: var(--text-main) !important;
         }
       `}</style>
     </div>

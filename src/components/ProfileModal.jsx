@@ -23,7 +23,6 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete, conn
 
   // Extract unique options for TagPickers
   const uniqueCareers = useMemo(() => Array.from(new Set(connections.map(c => c.career).filter(Boolean))), [connections]);
-  const uniqueTrips = useMemo(() => Array.from(new Set(connections.map(c => c.tripContext).filter(Boolean))), [connections]);
   const uniqueLocations = useMemo(() => Array.from(new Set(connections.flatMap(c => [c.residence, c.origin]).filter(Boolean))), [connections]);
   const allUniqueTags = useMemo(() => {
     const tags = new Set();
@@ -300,27 +299,7 @@ export default function ProfileModal({ person, onClose, onUpdate, onDelete, conn
                 onBlur={handleBlur}
                 placeholder="What they love doing..."
             />
-            <DetailItemLive 
-                icon={<Bookmark size={16} />} 
-                label="Trip / Context" 
-                name="tripContext"
-                value={localPerson.tripContext}
-                isPicker
-                picker={
-                  <CategoryTagPicker 
-                    category="trip"
-                    options={uniqueTrips}
-                    value={localPerson.tripContext}
-                    onChange={(val) => {
-                      const updated = { ...localPerson, tripContext: val };
-                      setLocalPerson(updated);
-                      triggerUpdate(updated);
-                    }}
-                    onRename={onRenameOption}
-                    onDelete={onDeleteOption}
-                  />
-                }
-            />
+
             <DetailItemLive 
                 icon={<Target size={16} />} 
                 label="Superpower" 
