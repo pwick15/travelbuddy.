@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Search, ZoomIn, ZoomOut, RotateCcw, Check, Square, Sun, Moon, MapPin, Globe } from 'lucide-react';
+import { Search, ZoomIn, ZoomOut, RotateCcw, Check, Sun, Moon, MapPin, Globe } from 'lucide-react';
 import worldCountries from '../data/world-countries.json';
 
 // Helper to get native flag emoji from ISO-2 code
@@ -57,7 +57,6 @@ function getSVGPath(geometry, width, height) {
   
   const project = (lng, lat) => {
     const x = (lng + 180) * (width / 360);
-    // Standard Mercator-like or Equirectangular projection
     const y = (90 - lat) * (height / 180);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   };
@@ -90,8 +89,9 @@ export default function TravelLog({
   const [selectedCountryCode, setSelectedCountryCode] = useState(null);
   
   // Zoom & Pan state for SVG world map
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  // Set default zoom and pan to center and fit populated world beautifully
+  const [zoom, setZoom] = useState(1.15);
+  const [pan, setPan] = useState({ x: -120, y: -45 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [mouseDownPos, setMouseDownPos] = useState({ x: 0, y: 0 });
@@ -110,14 +110,14 @@ export default function TravelLog({
         const code = f.properties.ISO_A2 || f.properties.ADM0_A3 || '';
         const name = f.properties.NAME || f.properties.ADMIN || '';
         return {
-          id: code,
+          id: code.trim(),
           name: name,
           continent: f.properties.CONTINENT || '',
           path: getSVGPath(f.geometry, SVG_WIDTH, SVG_HEIGHT),
           feature: f
         };
       })
-      .filter(c => c.path && c.id && c.id !== '-99')
+      .filter(c => c.path && c.id && c.id !== '-99' && c.id !== '')
       .sort((a, b) => a.name.localeCompare(b.name));
   }, []);
 
@@ -146,6 +146,44 @@ export default function TravelLog({
     ).slice(0, 10);
   }, [searchQuery, countryList]);
 
+  // Trackpad pinch-to-zoom and wheel scroll zoom-to-mouse effects
+  useEffect(() => {
+    const svgEl = mapSvgRef.current;
+    if (!svgEl) return;
+
+    const handleWheel = (e) => {
+      e.preventDefault();
+      
+      // Pinch gestures on trackpads have e.ctrlKey set to true
+      const zoomFactor = e.ctrlKey ? 1.03 : 1.08; 
+      
+      const rect = svgEl.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      
+      // Map mouse position to current SVG scale coordinates
+      const svgMouseX = (mouseX - pan.x) / zoom;
+      const svgMouseY = (mouseY - pan.y) / zoom;
+      
+      // Calculate next zoom level
+      const delta = -e.deltaY;
+      const nextZoom = delta > 0 ? zoom * zoomFactor : zoom / zoomFactor;
+      const boundedZoom = Math.max(1, Math.min(10, nextZoom));
+      
+      // Calculate new pan offsets to zoom exactly into the mouse pointer
+      const newPanX = mouseX - svgMouseX * boundedZoom;
+      const newPanY = mouseY - svgMouseY * boundedZoom;
+      
+      setZoom(boundedZoom);
+      setPan({ x: newPanX, y: newPanY });
+    };
+
+    svgEl.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      svgEl.removeEventListener('wheel', handleWheel);
+    };
+  }, [zoom, pan]);
+
   // Center view on a specific country coordinates
   const centerOnCountry = (country) => {
     if (!country) return;
@@ -156,21 +194,45 @@ export default function TravelLog({
     const targetZoom = 2.5;
     setZoom(targetZoom);
     
-    // We want the SVG coordinate (x,y) to center inside the SVG frame (which is scale-independent in viewBox)
-    // Centering is calculated as: PanOffset = ContainerHalf - TargetCoord * Zoom
-    // In our SVG viewport, the center is 1000, 500
+    // Centering: ContainerCenter(1000, 500) - TargetCoord * Zoom
     setPan({
       x: 1000 - x * targetZoom,
       y: 500 - y * targetZoom
     });
   };
 
-  // Zoom handlers
-  const handleZoomIn = () => setZoom(prev => Math.min(8, prev * 1.3));
-  const handleZoomOut = () => setZoom(prev => Math.max(1, prev / 1.3));
+  // Zoom buttons center on viewport center
+  const handleZoomIn = () => {
+    const nextZoom = Math.min(10, zoom * 1.3);
+    const centerX = 1000;
+    const centerY = 500;
+    const svgCenterX = (centerX - pan.x) / zoom;
+    const svgCenterY = (centerY - pan.y) / zoom;
+    
+    setZoom(nextZoom);
+    setPan({
+      x: centerX - svgCenterX * nextZoom,
+      y: centerY - svgCenterY * nextZoom
+    });
+  };
+
+  const handleZoomOut = () => {
+    const nextZoom = Math.max(1, zoom / 1.3);
+    const centerX = 1000;
+    const centerY = 500;
+    const svgCenterX = (centerX - pan.x) / zoom;
+    const svgCenterY = (centerY - pan.y) / zoom;
+    
+    setZoom(nextZoom);
+    setPan({
+      x: centerX - svgCenterX * nextZoom,
+      y: centerY - svgCenterY * nextZoom
+    });
+  };
+
   const handleReset = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    setZoom(1.15);
+    setPan({ x: -120, y: -45 });
   };
 
   // Drag handlers
@@ -361,14 +423,15 @@ export default function TravelLog({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: '#222'
+                background: '#1a1d2e',
+                border: '1px solid rgba(255,255,255,0.08)',
+                padding: '2px'
               }}>
                 <img
                   src={`https://flagcdn.com/w80/${selectedCountry.id.toLowerCase()}.png`}
                   alt={selectedCountry.name}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                   onError={(e) => {
-                    // Fallback to emoji
                     e.currentTarget.style.display = 'none';
                     const parent = e.currentTarget.parentElement;
                     if (parent) {
@@ -488,13 +551,14 @@ export default function TravelLog({
                       borderRadius: '4px',
                       overflow: 'hidden',
                       cursor: 'pointer',
-                      border: selectedCountryCode === code ? '2px solid #F97316' : '1px solid rgba(255,255,255,0.1)',
+                      border: selectedCountryCode === code ? '2px solid #F97316' : '1px solid rgba(255,255,255,0.08)',
                       boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
                       transition: 'all 0.15s ease',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      background: '#1a1d2e',
+                      background: '#0e1322',
+                      padding: '3px',
                       position: 'relative'
                     }}
                     onMouseEnter={(e) => {
@@ -504,19 +568,19 @@ export default function TravelLog({
                     onMouseLeave={(e) => {
                       e.currentTarget.style.transform = 'scale(1)';
                       if (selectedCountryCode !== code) {
-                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
+                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
                       }
                     }}
                   >
                     <img
                       src={`https://flagcdn.com/w80/${code.toLowerCase()}.png`}
                       alt={name}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                       onError={(e) => {
                         e.currentTarget.style.display = 'none';
                         const parent = e.currentTarget.parentElement;
                         if (parent) {
-                          parent.innerHTML = `<span style="font-size: 1.5rem">${getFlagEmoji(code)}</span>`;
+                          parent.innerHTML = `<span style="font-size: 1.3rem">${getFlagEmoji(code)}</span>`;
                         }
                       }}
                     />
@@ -559,45 +623,29 @@ export default function TravelLog({
           gap: '0.75rem',
           zIndex: 5
         }}>
-          {/* Theme Toggler */}
-          <div className="glass-panel" style={{
-            display: 'flex',
-            padding: '4px',
-            borderRadius: '10px',
-            gap: '2px',
-            background: 'var(--glass-bg)',
-            backdropFilter: 'var(--glass-blur)',
-            border: 'var(--glass-border)'
-          }}>
-            <button
-              onClick={() => setMapTheme('black')}
-              className="btn-icon"
-              title="Dark Map"
-              style={{
-                width: '32px',
-                height: '32px',
-                background: mapTheme === 'black' ? 'rgba(255,255,255,0.15)' : 'transparent',
-                border: 'none',
-                color: mapTheme === 'black' ? '#FFF' : 'var(--text-muted)'
-              }}
-            >
-              <Moon size={16} />
-            </button>
-            <button
-              onClick={() => setMapTheme('white')}
-              className="btn-icon"
-              title="Light Map"
-              style={{
-                width: '32px',
-                height: '32px',
-                background: mapTheme === 'white' ? 'rgba(0,0,0,0.1)' : 'transparent',
-                border: 'none',
-                color: mapTheme === 'white' ? '#000' : 'var(--text-muted)'
-              }}
-            >
-              <Sun size={16} />
-            </button>
-          </div>
+          {/* Unified Theme Toggler Button */}
+          <button
+            onClick={() => setMapTheme(prev => prev === 'black' ? 'white' : 'black')}
+            className="btn-icon"
+            title={mapTheme === 'black' ? 'Switch to Light Map' : 'Switch to Dark Map'}
+            style={{
+              width: '36px',
+              height: '36px',
+              border: 'none',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'var(--glass-bg)',
+              backdropFilter: 'var(--glass-blur)',
+              border: 'var(--glass-border)',
+              color: 'var(--text-main)',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            {mapTheme === 'black' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
 
           {/* Zoom Controls */}
           <div className="glass-panel" style={{
@@ -636,7 +684,7 @@ export default function TravelLog({
             setHoveredCountry(null);
           }}
           style={{
-            background: mapTheme === 'black' ? '#070b14' : '#f8fafc',
+            background: mapTheme === 'black' ? '#0b0f19' : '#f8fafc',
             transition: 'background-color 0.3s ease',
             display: 'block',
             userSelect: 'none'
@@ -645,7 +693,7 @@ export default function TravelLog({
           {/* Zoomable / Pannable Group */}
           <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`} style={{ transition: isDragging ? 'none' : 'transform 0.15s ease-out' }}>
             {countryList.map(country => {
-              const isVisited = visitedCountries.includes(country.id);
+              const isVisited = country.id && visitedCountries.includes(country.id);
               const isSelected = selectedCountryCode === country.id;
               
               // Styling parameters based on theme
@@ -654,22 +702,24 @@ export default function TravelLog({
               let hoverColor = '';
               
               if (mapTheme === 'black') {
-                fillColor = isVisited ? '#E07A5F' : '#1e293b'; // Matte style orange / slate-800
-                strokeColor = isSelected ? '#F97316' : '#0f172a'; // Vibrant orange / slate-900
-                hoverColor = isVisited ? '#f08a6f' : '#334155';
+                fillColor = isVisited ? '#E07A5F' : '#1e293b'; // Terracotta orange / premium dark slate
+                strokeColor = isSelected ? '#38bdf8' : '#0f172a'; // Vibrant sky blue for selected / deep slate outline
+                hoverColor = isVisited ? '#e78a72' : '#334155'; // Terracotta hover / slate-700 hover
               } else {
-                fillColor = isVisited ? '#E07A5F' : '#e2e8f0'; // Matte style orange / slate-200
-                strokeColor = isSelected ? '#F97316' : '#ffffff'; // Vibrant orange / white
-                hoverColor = isVisited ? '#f08a6f' : '#cbd5e1';
+                fillColor = isVisited ? '#E07A5F' : '#e2e8f0'; // Terracotta orange / slate-200
+                strokeColor = isSelected ? '#2563eb' : '#cbd5e1'; // Vibrant blue for selected / slate-300 outline
+                hoverColor = isVisited ? '#e78a72' : '#cbd5e1'; // Terracotta hover / slate-300 hover
               }
+
+              const isHovered = hoveredCountry && country.id && hoveredCountry.id === country.id;
 
               return (
                 <path
                   key={country.id}
                   d={country.path}
-                  fill={hoveredCountry?.id === country.id ? hoverColor : fillColor}
-                  stroke={strokeColor}
-                  strokeWidth={isSelected ? 2 / zoom : 0.8 / zoom}
+                  fill={isHovered ? hoverColor : fillColor}
+                  stroke={isHovered ? (mapTheme === 'black' ? '#64748b' : '#94a3b8') : strokeColor}
+                  strokeWidth={isSelected ? 1.8 / zoom : (isHovered ? 1.2 / zoom : 0.6 / zoom)}
                   style={{
                     cursor: 'pointer',
                     transition: 'fill 0.15s ease, stroke 0.15s ease'
