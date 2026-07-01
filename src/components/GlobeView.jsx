@@ -99,9 +99,12 @@ export default function GlobeView({
       className="globe-wrapper"
       onMouseMove={(e) => setMousePos({ x: e.clientX, y: e.clientY })}
       style={{
-        marginLeft: sidebarOpen ? '360px' : '80px',
-        transition: 'margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-        width: `calc(100vw - ${sidebarOpen ? 360 : 80}px)`
+        width: '100%',
+        height: '100%',
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        zIndex: 1
       }}
     >
       <div className="zoom-controls">
@@ -123,7 +126,7 @@ export default function GlobeView({
 
       <Globe
         ref={globeEl}
-        width={dimensions.width - (sidebarOpen ? 360 : 80)}
+        width={dimensions.width}
         height={dimensions.height}
         globeImageUrl={theme === 'light' ? "//unpkg.com/three-globe/example/img/earth-day.jpg" : "//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"}
         bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"

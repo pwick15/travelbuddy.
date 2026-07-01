@@ -474,10 +474,40 @@ export default function App() {
   };
 
   return (
-    <div className="app-container" data-theme={theme}>
-      {/* Centered Control Pill with Mode Toggle & Add Dropdown */}
-      <div className="centered-control-pill">
-        <div className="switcher-tab-container">
+    <div className="app-container" data-theme={theme} style={{ flexDirection: 'column' }}>
+      {/* Top Branding Bar */}
+      <div style={{
+        height: '60px',
+        width: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        padding: '0 1.5rem',
+        borderBottom: '1px solid var(--surface-border)',
+        zIndex: 50,
+        background: 'var(--bg-color)',
+        flexShrink: 0
+      }}>
+        <h1 style={{
+          margin: 0,
+          fontFamily: "'Outfit', 'Inter', sans-serif",
+          fontSize: '1.5rem',
+          fontWeight: '800',
+          letterSpacing: '-1px',
+          color: 'var(--text-main)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px'
+        }}>
+          travelbuddy<span style={{ color: '#F97316' }}>.</span>
+        </h1>
+      </div>
+
+      {/* Main Content Wrapper */}
+      <div style={{ flex: 1, position: 'relative', overflow: 'hidden', width: '100%' }}>
+        
+        {/* Centered Control Pill with Mode Toggle & Add Dropdown */}
+        <div className="centered-control-pill">
+          <div className="switcher-tab-container">
           <button
             onClick={() => setViewMode('connections')}
             className={`switch-tab-btn ${viewMode === 'connections' ? 'active' : ''}`}
@@ -577,6 +607,8 @@ export default function App() {
           />
         </div>
       )}
+
+      </div>
 
       <ProfileModal 
         key={selectedPerson?.id}
