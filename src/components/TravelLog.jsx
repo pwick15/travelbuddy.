@@ -1,0 +1,727 @@
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Search, ZoomIn, ZoomOut, RotateCcw, Check, Square, Sun, Moon, MapPin, Globe } from 'lucide-react';
+import worldCountries from '../data/world-countries.json';
+
+// Helper to get native flag emoji from ISO-2 code
+const getFlagEmoji = (countryCode) => {
+  if (!countryCode || countryCode.length !== 2 || countryCode === '-99') return '🏳️';
+  try {
+    const codePoints = countryCode
+      .toUpperCase()
+      .split('')
+      .map(char => 127397 + char.charCodeAt(0));
+    return String.fromCodePoint(...codePoints);
+  } catch (e) {
+    return '🏳️';
+  }
+};
+
+// Helper to calculate average coordinate (center) of country geometry
+function getCountryCenter(feature) {
+  if (feature.bbox) {
+    return {
+      lng: (feature.bbox[0] + feature.bbox[2]) / 2,
+      lat: (feature.bbox[1] + feature.bbox[3]) / 2
+    };
+  }
+  
+  let sumLng = 0;
+  let sumLat = 0;
+  let count = 0;
+  
+  const processRing = (ring) => {
+    ring.forEach(([lng, lat]) => {
+      sumLng += lng;
+      sumLat += lat;
+      count++;
+    });
+  };
+  
+  const geom = feature.geometry;
+  if (geom.type === 'Polygon') {
+    geom.coordinates.forEach(processRing);
+  } else if (geom.type === 'MultiPolygon') {
+    geom.coordinates.forEach(poly => poly.forEach(processRing));
+  }
+  
+  if (count > 0) {
+    return { lng: sumLng / count, lat: sumLat / count };
+  }
+  return { lng: 0, lat: 0 };
+}
+
+// Convert GeoJSON polygon ring to SVG path instructions
+function getSVGPath(geometry, width, height) {
+  if (!geometry) return '';
+  const { type, coordinates } = geometry;
+  
+  const project = (lng, lat) => {
+    const x = (lng + 180) * (width / 360);
+    // Standard Mercator-like or Equirectangular projection
+    const y = (90 - lat) * (height / 180);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  };
+
+  if (type === 'Polygon') {
+    return coordinates.map(ring => {
+      if (!ring || ring.length === 0) return '';
+      return 'M ' + ring.map(([lng, lat]) => project(lng, lat)).join(' L ') + ' Z';
+    }).join(' ');
+  }
+  
+  if (type === 'MultiPolygon') {
+    return coordinates.map(polygon => {
+      return polygon.map(ring => {
+        if (!ring || ring.length === 0) return '';
+        return 'M ' + ring.map(([lng, lat]) => project(lng, lat)).join(' L ') + ' Z';
+      }).join(' ');
+    }).join(' ');
+  }
+  
+  return '';
+}
+
+export default function TravelLog({
+  visitedCountries = [], // Array of ISO_A2 codes
+  onToggleVisitedCountry = () => {}
+}) {
+  const [mapTheme, setMapTheme] = useState('black'); // 'black' | 'white'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCountryCode, setSelectedCountryCode] = useState(null);
+  
+  // Zoom & Pan state for SVG world map
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [mouseDownPos, setMouseDownPos] = useState({ x: 0, y: 0 });
+  const [hoveredCountry, setHoveredCountry] = useState(null);
+  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+
+  const mapSvgRef = useRef(null);
+
+  const SVG_WIDTH = 2000;
+  const SVG_HEIGHT = 1000;
+
+  // Precompile country data for rendering and searching
+  const countryList = useMemo(() => {
+    return worldCountries.features
+      .map(f => {
+        const code = f.properties.ISO_A2 || f.properties.ADM0_A3 || '';
+        const name = f.properties.NAME || f.properties.ADMIN || '';
+        return {
+          id: code,
+          name: name,
+          continent: f.properties.CONTINENT || '',
+          path: getSVGPath(f.geometry, SVG_WIDTH, SVG_HEIGHT),
+          feature: f
+        };
+      })
+      .filter(c => c.path && c.id && c.id !== '-99')
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, []);
+
+  // Map of country ID -> country data for fast lookups
+  const countryMap = useMemo(() => {
+    const map = {};
+    countryList.forEach(c => {
+      map[c.id] = c;
+    });
+    return map;
+  }, [countryList]);
+
+  // Selected Country data
+  const selectedCountry = useMemo(() => {
+    if (!selectedCountryCode) return null;
+    return countryMap[selectedCountryCode] || null;
+  }, [selectedCountryCode, countryMap]);
+
+  // Search Results
+  const searchResults = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const query = searchQuery.toLowerCase();
+    return countryList.filter(c => 
+      c.name.toLowerCase().includes(query) || 
+      c.continent.toLowerCase().includes(query)
+    ).slice(0, 10);
+  }, [searchQuery, countryList]);
+
+  // Center view on a specific country coordinates
+  const centerOnCountry = (country) => {
+    if (!country) return;
+    const center = getCountryCenter(country.feature);
+    const x = (center.lng + 180) * (SVG_WIDTH / 360);
+    const y = (90 - center.lat) * (SVG_HEIGHT / 180);
+
+    const targetZoom = 2.5;
+    setZoom(targetZoom);
+    
+    // We want the SVG coordinate (x,y) to center inside the SVG frame (which is scale-independent in viewBox)
+    // Centering is calculated as: PanOffset = ContainerHalf - TargetCoord * Zoom
+    // In our SVG viewport, the center is 1000, 500
+    setPan({
+      x: 1000 - x * targetZoom,
+      y: 500 - y * targetZoom
+    });
+  };
+
+  // Zoom handlers
+  const handleZoomIn = () => setZoom(prev => Math.min(8, prev * 1.3));
+  const handleZoomOut = () => setZoom(prev => Math.max(1, prev / 1.3));
+  const handleReset = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
+  // Drag handlers
+  const handleMouseDown = (e) => {
+    if (e.button !== 0) return; // Only drag on left click
+    setIsDragging(true);
+    setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+    setMouseDownPos({ x: e.clientX, y: e.clientY });
+  };
+
+  const handleMouseMove = (e) => {
+    // Tooltip position updates based on client coordinates
+    if (hoveredCountry) {
+      const rect = mapSvgRef.current?.getBoundingClientRect();
+      if (rect) {
+        setTooltipPos({
+          x: e.clientX - rect.left + 15,
+          y: e.clientY - rect.top - 15
+        });
+      }
+    }
+
+    if (!isDragging) return;
+    setPan({
+      x: e.clientX - dragStart.x,
+      y: e.clientY - dragStart.y
+    });
+  };
+
+  const handleMouseUp = (e, country = null) => {
+    setIsDragging(false);
+    
+    // Check if it was a quick click rather than a drag
+    const dx = Math.abs(e.clientX - mouseDownPos.x);
+    const dy = Math.abs(e.clientY - mouseDownPos.y);
+    if (dx < 5 && dy < 5) {
+      if (country) {
+        setSelectedCountryCode(country.id);
+        setSearchQuery('');
+      } else {
+        setSelectedCountryCode(null);
+      }
+    }
+  };
+
+  // When selected country changes, center the map on it
+  const handleSelectCountry = (country) => {
+    setSelectedCountryCode(country.id);
+    setSearchQuery('');
+    centerOnCountry(country);
+  };
+
+  // Toggle visited status for selected or targeted country
+  const handleToggleVisited = (code) => {
+    onToggleVisitedCountry(code);
+  };
+
+  return (
+    <div className="travel-log-container" style={{
+      display: 'flex',
+      width: '100%',
+      height: '100%',
+      position: 'relative',
+      background: 'var(--bg-color)',
+      overflow: 'hidden'
+    }}>
+      {/* Sidebar Panel */}
+      <div className="sidebar glass-panel" style={{
+        width: '350px',
+        height: '100%',
+        padding: '1.5rem',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '1.25rem',
+        borderRight: 'var(--glass-border)',
+        zIndex: 10,
+        boxShadow: 'var(--glass-shadow)',
+        borderRadius: '0 16px 16px 0',
+        background: 'var(--glass-bg)',
+        backdropFilter: 'var(--glass-blur)'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <Globe size={24} style={{ color: '#F97316' }} />
+          <h2 style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--text-main)', margin: 0 }}>Travel Log</h2>
+        </div>
+        
+        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.4 }}>
+          Log the countries you have travelled to. Search a country below, or click directly on the map.
+        </p>
+
+        {/* Search Box */}
+        <div style={{ position: 'relative' }}>
+          <div className="input-wrapper" style={{ position: 'relative' }}>
+            <Search size={16} className="input-icon" style={{
+              position: 'absolute',
+              left: '12px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--text-muted)'
+            }} />
+            <input
+              type="text"
+              className="input-field"
+              placeholder="Search countries..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                paddingLeft: '36px',
+                width: '100%',
+                background: 'rgba(0,0,0,0.3)',
+                border: '1px solid var(--surface-border)',
+                borderRadius: '8px',
+                color: '#fff',
+                fontSize: '0.9rem',
+                height: '40px'
+              }}
+            />
+          </div>
+
+          {/* Autocomplete Dropdown */}
+          {searchResults.length > 0 && (
+            <ul style={{
+              position: 'absolute',
+              top: '100%',
+              left: 0,
+              right: 0,
+              background: '#0e1322',
+              borderRadius: '8px',
+              marginTop: '6px',
+              padding: '6px 0',
+              listStyle: 'none',
+              zIndex: 20,
+              maxHeight: '220px',
+              overflowY: 'auto',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
+              border: '1px solid rgba(255,255,255,0.08)'
+            }}>
+              {searchResults.map(country => (
+                <li
+                  key={country.id}
+                  onClick={() => handleSelectCountry(country)}
+                  style={{
+                    padding: '10px 14px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    borderBottom: '1px solid rgba(255,255,255,0.03)',
+                    fontSize: '0.9rem',
+                    color: 'var(--text-main)'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(249, 115, 22, 0.15)'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                >
+                  <span style={{ fontSize: '1.25rem' }}>{getFlagEmoji(country.id)}</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: '600' }}>{country.name}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{country.continent}</div>
+                  </div>
+                  {visitedCountries.includes(country.id) && (
+                    <Check size={16} style={{ color: '#F97316' }} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Selected Country Preview Card */}
+        {selectedCountry ? (
+          <div style={{
+            background: 'rgba(255, 255, 255, 0.03)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            borderRadius: '12px',
+            padding: '1.25rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1rem',
+            animation: 'fadeIn 0.2s ease-out'
+          }}>
+            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+              <div style={{
+                width: '64px',
+                height: '42px',
+                borderRadius: '6px',
+                overflow: 'hidden',
+                boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#222'
+              }}>
+                <img
+                  src={`https://flagcdn.com/w80/${selectedCountry.id.toLowerCase()}.png`}
+                  alt={selectedCountry.name}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  onError={(e) => {
+                    // Fallback to emoji
+                    e.currentTarget.style.display = 'none';
+                    const parent = e.currentTarget.parentElement;
+                    if (parent) {
+                      parent.innerHTML = `<span style="font-size: 2rem">${getFlagEmoji(selectedCountry.id)}</span>`;
+                    }
+                  }}
+                />
+              </div>
+              <div style={{ flex: 1 }}>
+                <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '700', color: 'var(--text-main)' }}>
+                  {selectedCountry.name}
+                </h4>
+                <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  {selectedCountry.continent}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => handleToggleVisited(selectedCountry.id)}
+              className="btn"
+              style={{
+                width: '100%',
+                background: visitedCountries.includes(selectedCountry.id) ? 'rgba(239, 68, 68, 0.15)' : '#F97316',
+                border: visitedCountries.includes(selectedCountry.id) ? '1px solid rgba(239, 68, 68, 0.4)' : 'none',
+                color: visitedCountries.includes(selectedCountry.id) ? '#EF4444' : '#fff',
+                padding: '10px',
+                fontSize: '0.9rem',
+                fontWeight: '600',
+                cursor: 'pointer',
+                borderRadius: '8px',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
+            >
+              {visitedCountries.includes(selectedCountry.id) ? (
+                <>
+                  <RotateCcw size={16} /> Remove Travel Log
+                </>
+              ) : (
+                <>
+                  <Check size={16} /> Mark as Visited
+                </>
+              )}
+            </button>
+          </div>
+        ) : (
+          <div style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            border: '2px dashed rgba(255, 255, 255, 0.05)',
+            borderRadius: '12px',
+            padding: '2rem',
+            textAlign: 'center',
+            color: 'var(--text-muted)'
+          }}>
+            <MapPin size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
+            <span style={{ fontSize: '0.85rem' }}>Select a country on the map or search to view details.</span>
+          </div>
+        )}
+
+        {/* Compiled List of Flags */}
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flex: selectedCountry ? 1 : 0,
+          minHeight: '180px',
+          overflow: 'hidden'
+        }}>
+          <h4 style={{
+            fontSize: '0.9rem',
+            fontWeight: '600',
+            color: 'var(--text-main)',
+            marginBottom: '0.75rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}>
+            <span>Travelled Countries</span>
+            <span style={{
+              background: 'rgba(249, 115, 22, 0.15)',
+              color: '#F97316',
+              padding: '2px 8px',
+              borderRadius: '20px',
+              fontSize: '0.75rem',
+              fontWeight: '700'
+            }}>
+              {visitedCountries.length}
+            </span>
+          </h4>
+
+          {visitedCountries.length > 0 ? (
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(5, 1fr)',
+              gap: '8px',
+              overflowY: 'auto',
+              paddingRight: '4px',
+              flex: 1
+            }}>
+              {visitedCountries.map(code => {
+                const c = countryMap[code];
+                const name = c ? c.name : code;
+                return (
+                  <div
+                    key={code}
+                    onClick={() => c && handleSelectCountry(c)}
+                    title={name}
+                    style={{
+                      aspectRatio: '4/3',
+                      borderRadius: '4px',
+                      overflow: 'hidden',
+                      cursor: 'pointer',
+                      border: selectedCountryCode === code ? '2px solid #F97316' : '1px solid rgba(255,255,255,0.1)',
+                      boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
+                      transition: 'all 0.15s ease',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: '#1a1d2e',
+                      position: 'relative'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'scale(1.1)';
+                      e.currentTarget.style.borderColor = '#F97316';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'scale(1)';
+                      if (selectedCountryCode !== code) {
+                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
+                      }
+                    }}
+                  >
+                    <img
+                      src={`https://flagcdn.com/w80/${code.toLowerCase()}.png`}
+                      alt={name}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                        const parent = e.currentTarget.parentElement;
+                        if (parent) {
+                          parent.innerHTML = `<span style="font-size: 1.5rem">${getFlagEmoji(code)}</span>`;
+                        }
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div style={{
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '0.8rem',
+              color: 'var(--text-muted)',
+              textAlign: 'center',
+              border: '1px solid rgba(255,255,255,0.03)',
+              borderRadius: '8px',
+              background: 'rgba(0,0,0,0.1)'
+            }}>
+              No countries visited yet
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Map Area */}
+      <div className="map-view-area" style={{
+        flex: 1,
+        height: '100%',
+        position: 'relative',
+        cursor: isDragging ? 'grabbing' : 'grab'
+      }}>
+        {/* Floating Tools on Map */}
+        <div style={{
+          position: 'absolute',
+          top: '1.25rem',
+          right: '1.25rem',
+          display: 'flex',
+          gap: '0.75rem',
+          zIndex: 5
+        }}>
+          {/* Theme Toggler */}
+          <div className="glass-panel" style={{
+            display: 'flex',
+            padding: '4px',
+            borderRadius: '10px',
+            gap: '2px',
+            background: 'var(--glass-bg)',
+            backdropFilter: 'var(--glass-blur)',
+            border: 'var(--glass-border)'
+          }}>
+            <button
+              onClick={() => setMapTheme('black')}
+              className="btn-icon"
+              title="Dark Map"
+              style={{
+                width: '32px',
+                height: '32px',
+                background: mapTheme === 'black' ? 'rgba(255,255,255,0.15)' : 'transparent',
+                border: 'none',
+                color: mapTheme === 'black' ? '#FFF' : 'var(--text-muted)'
+              }}
+            >
+              <Moon size={16} />
+            </button>
+            <button
+              onClick={() => setMapTheme('white')}
+              className="btn-icon"
+              title="Light Map"
+              style={{
+                width: '32px',
+                height: '32px',
+                background: mapTheme === 'white' ? 'rgba(0,0,0,0.1)' : 'transparent',
+                border: 'none',
+                color: mapTheme === 'white' ? '#000' : 'var(--text-muted)'
+              }}
+            >
+              <Sun size={16} />
+            </button>
+          </div>
+
+          {/* Zoom Controls */}
+          <div className="glass-panel" style={{
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '4px',
+            borderRadius: '10px',
+            gap: '4px',
+            background: 'var(--glass-bg)',
+            backdropFilter: 'var(--glass-blur)',
+            border: 'var(--glass-border)'
+          }}>
+            <button className="btn-icon" onClick={handleZoomIn} title="Zoom In" style={{ width: '32px', height: '32px', border: 'none' }}>
+              <ZoomIn size={16} />
+            </button>
+            <button className="btn-icon" onClick={handleZoomOut} title="Zoom Out" style={{ width: '32px', height: '32px', border: 'none' }}>
+              <ZoomOut size={16} />
+            </button>
+            <button className="btn-icon" onClick={handleReset} title="Reset view" style={{ width: '32px', height: '32px', border: 'none' }}>
+              <RotateCcw size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* 2D Map SVG */}
+        <svg
+          ref={mapSvgRef}
+          viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+          width="100%"
+          height="100%"
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={(e) => handleMouseUp(e)}
+          onMouseLeave={() => {
+            setIsDragging(false);
+            setHoveredCountry(null);
+          }}
+          style={{
+            background: mapTheme === 'black' ? '#070b14' : '#f8fafc',
+            transition: 'background-color 0.3s ease',
+            display: 'block',
+            userSelect: 'none'
+          }}
+        >
+          {/* Zoomable / Pannable Group */}
+          <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`} style={{ transition: isDragging ? 'none' : 'transform 0.15s ease-out' }}>
+            {countryList.map(country => {
+              const isVisited = visitedCountries.includes(country.id);
+              const isSelected = selectedCountryCode === country.id;
+              
+              // Styling parameters based on theme
+              let fillColor = '';
+              let strokeColor = '';
+              let hoverColor = '';
+              
+              if (mapTheme === 'black') {
+                fillColor = isVisited ? '#E07A5F' : '#1e293b'; // Matte style orange / slate-800
+                strokeColor = isSelected ? '#F97316' : '#0f172a'; // Vibrant orange / slate-900
+                hoverColor = isVisited ? '#f08a6f' : '#334155';
+              } else {
+                fillColor = isVisited ? '#E07A5F' : '#e2e8f0'; // Matte style orange / slate-200
+                strokeColor = isSelected ? '#F97316' : '#ffffff'; // Vibrant orange / white
+                hoverColor = isVisited ? '#f08a6f' : '#cbd5e1';
+              }
+
+              return (
+                <path
+                  key={country.id}
+                  d={country.path}
+                  fill={hoveredCountry?.id === country.id ? hoverColor : fillColor}
+                  stroke={strokeColor}
+                  strokeWidth={isSelected ? 2 / zoom : 0.8 / zoom}
+                  style={{
+                    cursor: 'pointer',
+                    transition: 'fill 0.15s ease, stroke 0.15s ease'
+                  }}
+                  onMouseEnter={() => setHoveredCountry(country)}
+                  onMouseLeave={() => setHoveredCountry(null)}
+                  onMouseUp={(e) => {
+                    e.stopPropagation();
+                    handleMouseUp(e, country);
+                  }}
+                />
+              );
+            })}
+          </g>
+        </svg>
+
+        {/* Local Map Tooltip */}
+        {hoveredCountry && (
+          <div style={{
+            position: 'absolute',
+            left: `${tooltipPos.x}px`,
+            top: `${tooltipPos.y}px`,
+            background: 'rgba(7, 11, 20, 0.95)',
+            border: '1px solid rgba(255, 255, 255, 0.15)',
+            borderRadius: '6px',
+            padding: '6px 12px',
+            pointerEvents: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            color: '#fff',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+            fontSize: '0.85rem',
+            fontWeight: '600',
+            zIndex: 100,
+            whiteSpace: 'nowrap'
+          }}>
+            <span style={{ fontSize: '1.1rem' }}>{getFlagEmoji(hoveredCountry.id)}</span>
+            <span>{hoveredCountry.name}</span>
+            {visitedCountries.includes(hoveredCountry.id) && (
+              <span style={{
+                background: '#E07A5F',
+                fontSize: '0.65rem',
+                color: '#fff',
+                padding: '1px 6px',
+                borderRadius: '4px',
+                marginLeft: '4px'
+              }}>Visited</span>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -7,6 +7,7 @@ import AddConnectionForm from './components/AddConnectionForm';
 import AddVisitedPlaceForm from './components/AddVisitedPlaceForm';
 import GroupPicker from './components/GroupPicker';
 import BulkImportModal from './components/BulkImportModal';
+import TravelLog from './components/TravelLog';
 import initialData from './data/connections.json';
 import initialPlaces from './data/visited.json';
 import './components/components.css';
@@ -79,6 +80,7 @@ export default function App() {
   
   const [connections, setConnections] = useState(initialData);
   const [visitedPlaces, setVisitedPlaces] = useState(initialPlaces);
+  const [visitedCountries, setVisitedCountries] = useState([]);
 
   // Migration Effect: Auto-fill missing continents
   useEffect(() => {
@@ -136,9 +138,39 @@ export default function App() {
       } catch (err) {
         console.warn('Failed to fetch visited places from server, using initialPlaces', err);
       }
+
+      try {
+        const res = await fetch('http://localhost:3001/api/visited-countries');
+        if (res.ok) {
+          const data = await res.json();
+          setVisitedCountries(data);
+        }
+      } catch (err) {
+        console.warn('Failed to fetch visited countries from server', err);
+      }
     };
     fetchData();
   }, []);
+
+  const handleToggleVisitedCountry = async (countryCode) => {
+    const updatedCountries = visitedCountries.includes(countryCode)
+      ? visitedCountries.filter(c => c !== countryCode)
+      : [...visitedCountries, countryCode];
+    
+    setVisitedCountries(updatedCountries);
+    
+    try {
+      const response = await fetch('http://localhost:3001/api/save-visited-countries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedCountries)
+      });
+      if (!response.ok) throw new Error('Failed to save to disk');
+      console.log('✅ Changes persisted to visited_countries.json');
+    } catch (error) {
+      console.error('❌ Save visited countries failed:', error);
+    }
+  };
 
   const computedConnections = useMemo(() => {
     return connections.map(c => ({
@@ -453,60 +485,94 @@ export default function App() {
         />
       )}
 
-      <div className="globe-wrapper">
-        <GlobeView
-          data={filteredConnections}
-          visitedPlaces={visitedPlaces}
-          viewMode={viewMode}
-          placesView={placesView}
-          hoveredId={hoveredPerson?.id}
-          selectedPerson={selectedPerson}
-          onHover={handleGlobeHover}
-          onClick={(p) => setSelectedPerson(p)}
-          onClusterClick={(people) => setSelectedCluster(people)}
-          sidebarOpen={viewMode === 'connections' ? isSidebarOpen : false}
-        />
+      {viewMode === 'connections' ? (
+        <div className="globe-wrapper">
+          <GlobeView
+            data={filteredConnections}
+            visitedPlaces={visitedPlaces}
+            viewMode={viewMode}
+            placesView={placesView}
+            hoveredId={hoveredPerson?.id}
+            selectedPerson={selectedPerson}
+            onHover={handleGlobeHover}
+            onClick={(p) => setSelectedPerson(p)}
+            onClusterClick={(people) => setSelectedCluster(people)}
+            sidebarOpen={isSidebarOpen}
+          />
 
-        <div className="ui-overlay glass-panel" style={{ zIndex: 100 }}>
-          <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', background: 'rgba(0,0,0,0.3)', padding: '6px', borderRadius: '12px' }}>
-            <button
-              onClick={() => setViewMode('connections')}
-              className="btn"
-              style={{ flex: 1, background: viewMode === 'connections' ? 'white' : 'transparent', color: viewMode === 'connections' ? 'black' : 'white' }}
-            >
-              Connections
-            </button>
-            <button
-              onClick={() => setViewMode('places')}
-              className="btn"
-              style={{ flex: 1, background: viewMode === 'places' ? 'white' : 'transparent', color: viewMode === 'places' ? 'black' : 'white' }}
-            >
-              Travel Log
-            </button>
+          <div className="ui-overlay glass-panel" style={{ zIndex: 100, pointerEvents: 'auto' }}>
+            <div style={{ display: 'flex', gap: '1rem', background: 'rgba(0,0,0,0.3)', padding: '6px', borderRadius: '12px' }}>
+              <button
+                onClick={() => setViewMode('connections')}
+                className="btn"
+                style={{ flex: 1, background: 'white', color: 'black' }}
+              >
+                Connections
+              </button>
+              <button
+                onClick={() => setViewMode('places')}
+                className="btn"
+                style={{ flex: 1, background: 'transparent', color: 'white' }}
+              >
+                Travel Log
+              </button>
+            </div>
           </div>
 
-          {viewMode === 'places' && (
-            <div>
-              <h1>Travel Log</h1>
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                <button onClick={() => setPlacesView('cities')} className="btn" style={{ fontSize: '0.8rem', padding: '4px 12px' }}>Cities</button>
-                <button onClick={() => setPlacesView('countries')} className="btn" style={{ fontSize: '0.8rem', padding: '4px 12px' }}>Countries</button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="add-button-container" style={{ display: 'flex', gap: '8px' }}>
-          {viewMode === 'connections' && (
+          <div className="add-button-container" style={{ display: 'flex', gap: '8px' }}>
             <button className="btn" style={{ background: 'var(--surface)', color: 'white' }} onClick={() => setShowBulkImportModal(true)}>
                Bulk Import
             </button>
-          )}
-          <button className="btn add-btn" onClick={() => viewMode === 'connections' ? setShowModal(true) : setShowPlacesModal(true)}>
-             <Plus size={20} /> Add {viewMode === 'connections' ? 'Connection' : 'Place'}
-          </button>
+            <button className="btn add-btn" onClick={() => setShowModal(true)}>
+               <Plus size={20} /> Add Connection
+            </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div style={{ flex: 1, height: '100%', position: 'relative' }}>
+          <TravelLog
+            visitedCountries={visitedCountries}
+            onToggleVisitedCountry={handleToggleVisitedCountry}
+          />
+
+          <div style={{
+            position: 'absolute',
+            top: '1.5rem',
+            left: '370px',
+            zIndex: 100,
+            width: '260px',
+          }} className="glass-panel">
+            <div style={{ display: 'flex', gap: '0.5rem', background: 'rgba(0,0,0,0.3)', padding: '4px', borderRadius: '10px' }}>
+              <button
+                onClick={() => setViewMode('connections')}
+                className="btn"
+                style={{
+                  flex: 1,
+                  background: 'transparent',
+                  color: 'white',
+                  fontSize: '0.85rem',
+                  padding: '6px 12px'
+                }}
+              >
+                Connections
+              </button>
+              <button
+                onClick={() => setViewMode('places')}
+                className="btn"
+                style={{
+                  flex: 1,
+                  background: 'white',
+                  color: 'black',
+                  fontSize: '0.85rem',
+                  padding: '6px 12px'
+                }}
+              >
+                Travel Log
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ProfileModal 
         key={selectedPerson?.id}

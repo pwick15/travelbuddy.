@@ -19,6 +19,7 @@ app.use(express.json());
 
 const CONNECTIONS_FILE = path.join(__dirname, 'src', 'data', 'connections.json');
 const VISITED_FILE = path.join(__dirname, 'src', 'data', 'visited.json');
+const VISITED_COUNTRIES_FILE = path.join(__dirname, 'src', 'data', 'visited_countries.json');
 
 const XAI_API_KEY = process.env.XAI_API_KEY || process.env.xai_api_key;
 const xai = XAI_API_KEY ? new OpenAI({ 
@@ -91,6 +92,35 @@ app.post('/api/save-visited', (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('❌ Failed to save visited places:', error);
+    res.status(500).json({ error: 'Failed to save data to disk.' });
+  }
+});
+
+app.get('/api/visited-countries', (req, res) => {
+  try {
+    if (!fs.existsSync(VISITED_COUNTRIES_FILE)) {
+      return res.json([]);
+    }
+    const data = fs.readFileSync(VISITED_COUNTRIES_FILE, 'utf8');
+    res.json(JSON.parse(data || '[]'));
+  } catch (error) {
+    console.error('❌ Failed to read visited countries:', error);
+    res.status(500).json({ error: 'Failed to read data from disk.' });
+  }
+});
+
+app.post('/api/save-visited-countries', (req, res) => {
+  try {
+    const data = req.body;
+    if (!Array.isArray(data)) {
+      return res.status(400).json({ error: 'Invalid data format.' });
+    }
+
+    fs.writeFileSync(VISITED_COUNTRIES_FILE, JSON.stringify(data, null, 2));
+    console.log('✅ visited_countries.json updated successfully.');
+    res.json({ success: true });
+  } catch (error) {
+    console.error('❌ Failed to save visited countries:', error);
     res.status(500).json({ error: 'Failed to save data to disk.' });
   }
 });

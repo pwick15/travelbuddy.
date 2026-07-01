@@ -31,3 +31,6 @@ dist-ssr
 .env.production.local
 
 tutorial*
+
+# Archive
+archive/
