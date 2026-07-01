@@ -1,31 +1,18 @@
-# travelbuddy
+# travelbuddy 🗺️ 
 
-A premium, interactive web application that helps you visualize your global network of connections on a 3D interactive globe, alongside a feature-rich, simplified 2D Travel Log to record and compile countries you've explored.
+travelbuddy is designed to be an on-the-go tool, for keeping track of your global network of personal and professional connections on a beautifully visualised 3D interactive globe through Discord integration. Alongside this, is a feature-rich, simplified 2D Travel Log to record and compile countries you've explored. 
 
----
+### 1. Global Connections on 3D Globe
+![Global Connections on 3D Globe](assets/3d-connections.png)
 
-## 🗺️ Introduction
-
-travelbuddy is designed for developers, digital nomads, and global networking enthusiasts. It allows you to add professional and personal connections, geocode locations, filter by relationship tags, and map your travels in a cohesive, glassmorphic dark-mode dashboard.
-
----
-
-## 🎨 Images of Core Functionality
-
-_(Placeholder for actual application screenshots)_
-
-- **3D Globe Interface**: A rotating 3D view of the Earth with custom markers representing clustered connection nodes.
-- **2D Travel Log**: A simplified, high-contrast flat map of the world displaying countries in white/black styles with terracotta/matte orange highlights of visited destinations.
+### 2. Travel Log on 2D Map
+![Travel Log on 2D Map](assets/2d-travel-log.png)
 
 ---
 
-## 🚀 Core Features (The Non-Obvious Ones)
-
-- **Mathematical Vector Projection**: The 2D World Map is drawn entirely on a local responsive SVG using Plate Carrée (Equirectangular) projection coordinates mapping longitude and latitude linearly to a `2000x1000` viewbox. No map API key required.
-- **Intelligent Auto-Centering**: Searching or clicking a country computes its centroid dynamically from its Polygon boundary ring array or bounding box, panning and zooming the map to center exactly on that nation.
-- **Offline Country Geometries Cache**: Bundled natural earth country geometry coordinates (477KB) in the project, removing dependency on external network fetches for maps and enabling instantaneous offline loading.
-- **Smart Connection Continent Inference**: Automatic geocoding of raw city inputs via Nominatim and coordinates-based bounding box checks to categorize contacts into correct continents.
-- **Grok-enabled Bulk Import**: A parsing extraction utility that converts raw text logs/chat logs containing descriptions of people into fully structured connections using AI models.
+## Features
+- **Discord Integration for Quick Entry**: Add connections on the fly by sending quick and dirty unstructured descriptions of connections to a Discord bot, which then automatically gets processed by an AI agent and added to the connections list.
+- **AI-enabled Bulk Import**: Parse raw text logs/chat logs containing descriptions of people into fully structured connections using AI models.
 
 ---
 
@@ -33,10 +20,8 @@ _(Placeholder for actual application screenshots)_
 
 - **Frontend**: [React 19](https://react.dev/), [Vite](https://vite.dev/), [lucide-react](https://lucide-react.dev/) for crisp icons.
 - **Visualization**: [react-globe.gl](https://github.com/vasturiano/react-globe.gl) for the 3D globe and HTML element overlays.
-- **SVG Vector Engine**: Pure SVG paths derived from GeoJSON standard boundaries.
-- **Styling**: Modern, premium CSS variables featuring HSL color schemes, glassmorphic backdrop-filters, subtle gradients, and animations.
 - **Backend Server**: [Express.js](https://expressjs.com/) for local data writing.
-- **Storage**: Flat `.json` files (`connections.json`, `visited.json`, and `visited_countries.json`) stored in `src/data/` for simple Git-tracked local persistence.
+- **Storage**: SQLite for data persistence
 
 ---
 
