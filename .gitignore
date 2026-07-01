@@ -36,6 +36,4 @@ tutorial*
 archive/
 
 # User data containing personal/travel logs
-src/data/connections.json
-src/data/visited.json
-src/data/visited_countries.json
+src/data/database.sqlite

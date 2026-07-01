@@ -9,8 +9,6 @@ import GroupPicker from './components/GroupPicker';
 import BulkImportModal from './components/BulkImportModal';
 import TravelLog from './components/TravelLog';
 import JsonImportModal from './components/JsonImportModal';
-import initialData from './data/connections-template.json';
-import initialPlaces from './data/visited-template.json';
 import './components/components.css';
 
 const COUNTRY_TO_CONTINENT = {
@@ -82,8 +80,8 @@ export default function App() {
   const [showAddDropdown, setShowAddDropdown] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   
-  const [connections, setConnections] = useState(initialData);
-  const [visitedPlaces, setVisitedPlaces] = useState(initialPlaces);
+  const [connections, setConnections] = useState([]);
+  const [visitedPlaces, setVisitedPlaces] = useState([]);
   const [visitedCountries, setVisitedCountries] = useState([]);
 
   // Migration Effect: Auto-fill missing continents
@@ -130,7 +128,7 @@ export default function App() {
           setConnections(data);
         }
       } catch (err) {
-        console.warn('Failed to fetch connections from server, using initialData', err);
+        console.warn('Failed to fetch connections from server', err);
       }
 
       try {
@@ -140,7 +138,7 @@ export default function App() {
           setVisitedPlaces(data);
         }
       } catch (err) {
-        console.warn('Failed to fetch visited places from server, using initialPlaces', err);
+        console.warn('Failed to fetch visited places from server', err);
       }
 
       try {
@@ -281,8 +279,15 @@ export default function App() {
     setConnections(updatedConnections);
     setShowModal(false);
 
-    // Save to disk
-    persistToDisk(updatedConnections);
+    try {
+      await fetch('http://localhost:3001/api/connections', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newConnection)
+      });
+    } catch (e) {
+      console.error('Save failed', e);
+    }
   };
 
   const handleBulkImportSuccess = async (extractedPeople) => {
@@ -374,7 +379,16 @@ export default function App() {
       age: calculateCurrentAge(rawUpdated.createdAt, rawUpdated.age)
     };
     setSelectedPerson(computedUpdated);
-    persistToDisk(newConnections);
+    
+    try {
+      await fetch(`http://localhost:3001/api/connections/${computedUpdated.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(computedUpdated)
+      });
+    } catch (e) {
+      console.error('Update failed', e);
+    }
   };
 
   const handleRenameGlobalOption = async (category, oldVal, newVal) => {
@@ -448,7 +462,14 @@ export default function App() {
     const newConnections = connections.filter(c => c.id !== id);
     setConnections(newConnections);
     setSelectedPerson(null);
-    persistToDisk(newConnections);
+    
+    try {
+      await fetch(`http://localhost:3001/api/connections/${id}`, {
+        method: 'DELETE'
+      });
+    } catch (e) {
+      console.error('Delete failed', e);
+    }
   };
 
   const persistToDisk = async (data) => {

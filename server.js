@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import OpenAI from 'openai';
 import dotenv from 'dotenv';
+import { getDb } from './src/db.js';
 
 dotenv.config();
 
@@ -16,25 +17,6 @@ const PORT = 3001;
 
 app.use(cors());
 app.use(express.json());
-
-const CONNECTIONS_FILE = path.join(__dirname, 'src', 'data', 'connections.json');
-const VISITED_FILE = path.join(__dirname, 'src', 'data', 'visited.json');
-const VISITED_COUNTRIES_FILE = path.join(__dirname, 'src', 'data', 'visited_countries.json');
-
-// Auto-initialize files from templates if missing on start
-const CONNECTIONS_TEMPLATE = path.join(__dirname, 'src', 'data', 'connections-template.json');
-const VISITED_TEMPLATE = path.join(__dirname, 'src', 'data', 'visited-template.json');
-const VISITED_COUNTRIES_TEMPLATE = path.join(__dirname, 'src', 'data', 'visited_countries-template.json');
-
-if (!fs.existsSync(CONNECTIONS_FILE) && fs.existsSync(CONNECTIONS_TEMPLATE)) {
-  fs.copyFileSync(CONNECTIONS_TEMPLATE, CONNECTIONS_FILE);
-}
-if (!fs.existsSync(VISITED_FILE) && fs.existsSync(VISITED_TEMPLATE)) {
-  fs.copyFileSync(VISITED_TEMPLATE, VISITED_FILE);
-}
-if (!fs.existsSync(VISITED_COUNTRIES_FILE) && fs.existsSync(VISITED_COUNTRIES_TEMPLATE)) {
-  fs.copyFileSync(VISITED_COUNTRIES_TEMPLATE, VISITED_COUNTRIES_FILE);
-}
 
 const XAI_API_KEY = process.env.XAI_API_KEY || process.env.xai_api_key;
 const xai = XAI_API_KEY ? new OpenAI({ 
@@ -52,93 +34,205 @@ function cleanConnection(c) {
   return cleaned;
 }
 
-app.get('/api/connections', (req, res) => {
+// Ensure DB is initialized before starting
+let db;
+getDb().then(database => {
+  db = database;
+  app.listen(PORT, () => {
+    console.log(`🚀 Save Server running at http://localhost:${PORT}`);
+  });
+}).catch(console.error);
+
+// --- CONNECTIONS API ---
+
+app.get('/api/connections', async (req, res) => {
   try {
-    if (!fs.existsSync(CONNECTIONS_FILE)) {
-      return res.json([]);
-    }
-    const data = fs.readFileSync(CONNECTIONS_FILE, 'utf8');
-    res.json(JSON.parse(data || '[]'));
+    const rows = await db.all('SELECT * FROM connections');
+    const connections = rows.map(r => ({
+      ...r,
+      isLifelongFriend: !!r.isLifelongFriend,
+      isCareerCollaborator: !!r.isCareerCollaborator,
+      tags: r.tags ? JSON.parse(r.tags) : []
+    }));
+    res.json(connections);
   } catch (error) {
-    console.error('❌ Failed to read connections:', error);
-    res.status(500).json({ error: 'Failed to read data from disk.' });
+    console.error('❌ Failed to get connections:', error);
+    res.status(500).json({ error: 'Database error' });
   }
 });
 
-app.get('/api/visited', (req, res) => {
-  try {
-    if (!fs.existsSync(VISITED_FILE)) {
-      return res.json([]);
-    }
-    const data = fs.readFileSync(VISITED_FILE, 'utf8');
-    res.json(JSON.parse(data || '[]'));
-  } catch (error) {
-    console.error('❌ Failed to read visited places:', error);
-    res.status(500).json({ error: 'Failed to read data from disk.' });
-  }
-});
-
-app.post('/api/save', (req, res) => {
+// Legacy Bulk Save Endpoint (Keep for backwards compatibility and bulk import tool)
+app.post('/api/save', async (req, res) => {
   try {
     const data = req.body;
-    if (!Array.isArray(data)) {
-      return res.status(400).json({ error: 'Invalid data format. Expected an array.' });
-    }
-
+    if (!Array.isArray(data)) return res.status(400).json({ error: 'Expected array' });
+    
+    await db.exec('BEGIN TRANSACTION');
+    await db.run('DELETE FROM connections');
+    
     const cleanedData = data.map(cleanConnection);
-    fs.writeFileSync(CONNECTIONS_FILE, JSON.stringify(cleanedData, null, 2));
-    console.log('✅ connections.json updated successfully.');
+    const stmt = await db.prepare(`
+      INSERT INTO connections (
+        id, name, age, origin, residence, socials, career, hobbies, otherInfo,
+        tripContext, superpower, currentChallenge, learnt, coreMemory, lat, lng,
+        createdAt, continent, isLifelongFriend, isCareerCollaborator, tags
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const c of cleanedData) {
+      await stmt.run([
+        c.id, c.name, c.age, c.origin, c.residence, c.socials, c.career, c.hobbies, c.otherInfo,
+        c.tripContext, c.superpower, c.currentChallenge, c.learnt, c.coreMemory, c.lat, c.lng,
+        c.createdAt, c.continent, c.isLifelongFriend ? 1 : 0, c.isCareerCollaborator ? 1 : 0,
+        JSON.stringify(c.tags || [])
+      ]);
+    }
+    await stmt.finalize();
+    await db.exec('COMMIT');
+    
+    console.log('✅ Connections bulk saved to SQL.');
     res.json({ success: true });
   } catch (error) {
+    await db.exec('ROLLBACK');
     console.error('❌ Failed to save connections:', error);
-    res.status(500).json({ error: 'Failed to save data to disk.' });
+    res.status(500).json({ error: 'Database error' });
   }
 });
 
-app.post('/api/save-visited', (req, res) => {
+// RESTful Endpoints for connections
+app.post('/api/connections', async (req, res) => {
   try {
-    const data = req.body;
-    if (!Array.isArray(data)) {
-      return res.status(400).json({ error: 'Invalid data format.' });
-    }
+    const c = cleanConnection(req.body);
+    await db.run(`
+      INSERT INTO connections (
+        id, name, age, origin, residence, socials, career, hobbies, otherInfo,
+        tripContext, superpower, currentChallenge, learnt, coreMemory, lat, lng,
+        createdAt, continent, isLifelongFriend, isCareerCollaborator, tags
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [
+      c.id, c.name, c.age, c.origin, c.residence, c.socials, c.career, c.hobbies, c.otherInfo,
+      c.tripContext, c.superpower, c.currentChallenge, c.learnt, c.coreMemory, c.lat, c.lng,
+      c.createdAt, c.continent, c.isLifelongFriend ? 1 : 0, c.isCareerCollaborator ? 1 : 0,
+      JSON.stringify(c.tags || [])
+    ]);
+    res.json({ success: true, connection: c });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
 
-    fs.writeFileSync(VISITED_FILE, JSON.stringify(data, null, 2));
-    console.log('✅ visited.json updated successfully.');
+app.put('/api/connections/:id', async (req, res) => {
+  try {
+    const c = cleanConnection(req.body);
+    await db.run(`
+      UPDATE connections SET
+        name = ?, age = ?, origin = ?, residence = ?, socials = ?, career = ?, 
+        hobbies = ?, otherInfo = ?, tripContext = ?, superpower = ?, currentChallenge = ?, 
+        learnt = ?, coreMemory = ?, lat = ?, lng = ?, createdAt = ?, continent = ?, 
+        isLifelongFriend = ?, isCareerCollaborator = ?, tags = ?
+      WHERE id = ?
+    `, [
+      c.name, c.age, c.origin, c.residence, c.socials, c.career, c.hobbies, c.otherInfo,
+      c.tripContext, c.superpower, c.currentChallenge, c.learnt, c.coreMemory, c.lat, c.lng,
+      c.createdAt, c.continent, c.isLifelongFriend ? 1 : 0, c.isCareerCollaborator ? 1 : 0,
+      JSON.stringify(c.tags || []),
+      req.params.id
+    ]);
     res.json({ success: true });
   } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.delete('/api/connections/:id', async (req, res) => {
+  try {
+    await db.run('DELETE FROM connections WHERE id = ?', [req.params.id]);
+    res.json({ success: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// --- VISITED PLACES API ---
+
+app.get('/api/visited', async (req, res) => {
+  try {
+    const places = await db.all('SELECT * FROM visited_places');
+    res.json(places);
+  } catch (error) {
+    console.error('❌ Failed to get visited places:', error);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.post('/api/save-visited', async (req, res) => {
+  try {
+    const data = req.body;
+    if (!Array.isArray(data)) return res.status(400).json({ error: 'Expected array' });
+    
+    await db.exec('BEGIN TRANSACTION');
+    await db.run('DELETE FROM visited_places');
+    
+    const stmt = await db.prepare(`
+      INSERT INTO visited_places (name, lat, lng, isoA2, fullName)
+      VALUES (?, ?, ?, ?, ?)
+    `);
+
+    for (const p of data) {
+      await stmt.run([p.name, p.lat, p.lng, p.isoA2, p.fullName]);
+    }
+    await stmt.finalize();
+    await db.exec('COMMIT');
+    
+    console.log('✅ Visited places bulk saved to SQL.');
+    res.json({ success: true });
+  } catch (error) {
+    await db.exec('ROLLBACK');
     console.error('❌ Failed to save visited places:', error);
-    res.status(500).json({ error: 'Failed to save data to disk.' });
+    res.status(500).json({ error: 'Database error' });
   }
 });
 
-app.get('/api/visited-countries', (req, res) => {
+// --- VISITED COUNTRIES API ---
+
+app.get('/api/visited-countries', async (req, res) => {
   try {
-    if (!fs.existsSync(VISITED_COUNTRIES_FILE)) {
-      return res.json([]);
-    }
-    const data = fs.readFileSync(VISITED_COUNTRIES_FILE, 'utf8');
-    res.json(JSON.parse(data || '[]'));
+    const countries = await db.all('SELECT code FROM visited_countries');
+    res.json(countries.map(c => c.code));
   } catch (error) {
-    console.error('❌ Failed to read visited countries:', error);
-    res.status(500).json({ error: 'Failed to read data from disk.' });
+    console.error('❌ Failed to get visited countries:', error);
+    res.status(500).json({ error: 'Database error' });
   }
 });
 
-app.post('/api/save-visited-countries', (req, res) => {
+app.post('/api/save-visited-countries', async (req, res) => {
   try {
     const data = req.body;
-    if (!Array.isArray(data)) {
-      return res.status(400).json({ error: 'Invalid data format.' });
+    if (!Array.isArray(data)) return res.status(400).json({ error: 'Expected array' });
+    
+    await db.exec('BEGIN TRANSACTION');
+    await db.run('DELETE FROM visited_countries');
+    
+    const stmt = await db.prepare('INSERT INTO visited_countries (code) VALUES (?)');
+    for (const code of data) {
+      await stmt.run([code]);
     }
-
-    fs.writeFileSync(VISITED_COUNTRIES_FILE, JSON.stringify(data, null, 2));
-    console.log('✅ visited_countries.json updated successfully.');
+    await stmt.finalize();
+    await db.exec('COMMIT');
+    
+    console.log('✅ Visited countries bulk saved to SQL.');
     res.json({ success: true });
   } catch (error) {
+    await db.exec('ROLLBACK');
     console.error('❌ Failed to save visited countries:', error);
-    res.status(500).json({ error: 'Failed to save data to disk.' });
+    res.status(500).json({ error: 'Database error' });
   }
 });
+
+// --- AI EXTRACTION API ---
 
 app.post('/api/bulk-extract', async (req, res) => {
   try {
@@ -186,8 +280,4 @@ app.post('/api/bulk-extract', async (req, res) => {
     console.error('❌ Bulk extraction failed:', error);
     res.status(500).json({ error: 'Failed to extract data via AI.' });
   }
-});
-
-app.listen(PORT, () => {
-  console.log(`🚀 Save Server running at http://localhost:${PORT}`);
 });
