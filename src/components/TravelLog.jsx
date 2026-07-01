@@ -297,7 +297,17 @@ export default function TravelLog({
       height: '100%',
       position: 'relative',
       background: 'var(--bg-color)',
-      overflow: 'hidden'
+      overflow: 'hidden',
+      '--text-main': mapTheme === 'black' ? '#f8fafc' : '#0f172a',
+      '--text-muted': mapTheme === 'black' ? '#94a3b8' : '#64748b',
+      '--glass-bg': mapTheme === 'black' ? 'rgba(15, 23, 42, 0.7)' : 'rgba(255, 255, 255, 0.75)',
+      '--glass-border': mapTheme === 'black' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.1)',
+      '--panel-shadow': mapTheme === 'black' ? '0 20px 50px -15px rgba(0, 0, 0, 0.6)' : '0 20px 50px -15px rgba(0, 0, 0, 0.1)',
+      '--input-bg': mapTheme === 'black' ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.05)',
+      '--input-color': mapTheme === 'black' ? '#fff' : '#0f172a',
+      '--dropdown-bg': mapTheme === 'black' ? '#0e1322' : '#ffffff',
+      '--dropdown-shadow': mapTheme === 'black' ? '0 8px 24px rgba(0,0,0,0.8)' : '0 8px 24px rgba(0,0,0,0.1)',
+      '--divider-color': mapTheme === 'black' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'
     }}>
       {/* Sidebar Panel */}
       <div className="sidebar-floating-panel glass-panel" style={{
@@ -310,11 +320,11 @@ export default function TravelLog({
         display: 'flex',
         flexDirection: 'column',
         gap: '1.25rem',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
+        border: 'var(--glass-border)',
         zIndex: 10,
-        boxShadow: '0 20px 50px -15px rgba(0, 0, 0, 0.6)',
+        boxShadow: 'var(--panel-shadow)',
         borderRadius: '24px',
-        background: 'rgba(15, 23, 42, 0.7)',
+        background: 'var(--glass-bg)',
         backdropFilter: 'blur(20px)',
         webkitBackdropFilter: 'blur(20px)'
       }}>
@@ -346,10 +356,10 @@ export default function TravelLog({
               style={{
                 paddingLeft: '36px',
                 width: '100%',
-                background: 'rgba(0,0,0,0.3)',
-                border: '1px solid var(--surface-border)',
+                background: 'var(--input-bg)',
+                border: 'var(--glass-border)',
                 borderRadius: '8px',
-                color: '#fff',
+                color: 'var(--input-color)',
                 fontSize: '0.9rem',
                 height: '40px'
               }}
@@ -363,7 +373,7 @@ export default function TravelLog({
               top: '100%',
               left: 0,
               right: 0,
-              background: '#0e1322',
+              background: 'var(--dropdown-bg)',
               borderRadius: '8px',
               marginTop: '6px',
               padding: '6px 0',
@@ -371,8 +381,8 @@ export default function TravelLog({
               zIndex: 20,
               maxHeight: '220px',
               overflowY: 'auto',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
-              border: '1px solid rgba(255,255,255,0.08)'
+              boxShadow: 'var(--dropdown-shadow)',
+              border: 'var(--glass-border)'
             }}>
               {searchResults.map(country => (
                 <li
@@ -384,7 +394,7 @@ export default function TravelLog({
                     display: 'flex',
                     alignItems: 'center',
                     gap: '10px',
-                    borderBottom: '1px solid rgba(255,255,255,0.03)',
+                    borderBottom: '1px solid var(--divider-color)',
                     fontSize: '0.9rem',
                     color: 'var(--text-main)'
                   }}
@@ -555,13 +565,13 @@ export default function TravelLog({
                       borderRadius: '4px',
                       overflow: 'hidden',
                       cursor: 'pointer',
-                      border: selectedCountryCode === code ? '2px solid #F97316' : '1px solid rgba(255,255,255,0.08)',
-                      boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
+                      border: selectedCountryCode === code ? '2px solid #F97316' : '1px solid var(--divider-color)',
+                      boxShadow: 'var(--dropdown-shadow)',
                       transition: 'all 0.15s ease',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      background: '#0e1322',
+                      background: 'var(--input-bg)',
                       padding: '3px',
                       position: 'relative'
                     }}
@@ -572,7 +582,7 @@ export default function TravelLog({
                     onMouseLeave={(e) => {
                       e.currentTarget.style.transform = 'scale(1)';
                       if (selectedCountryCode !== code) {
-                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
+                        e.currentTarget.style.borderColor = 'var(--divider-color)';
                       }
                     }}
                   >
@@ -641,7 +651,7 @@ export default function TravelLog({
               alignItems: 'center',
               justifyContent: 'center',
               background: 'var(--glass-bg)',
-              backdropFilter: 'var(--glass-blur)',
+              backdropFilter: 'blur(10px)',
               border: 'var(--glass-border)',
               color: 'var(--text-main)',
               cursor: 'pointer',
@@ -659,7 +669,7 @@ export default function TravelLog({
             borderRadius: '10px',
             gap: '4px',
             background: 'var(--glass-bg)',
-            backdropFilter: 'var(--glass-blur)',
+            backdropFilter: 'blur(10px)',
             border: 'var(--glass-border)'
           }}>
             <button className="btn-icon" onClick={handleZoomIn} title="Zoom In" style={{ width: '32px', height: '32px', border: 'none' }}>
@@ -688,7 +698,7 @@ export default function TravelLog({
             setHoveredCountry(null);
           }}
           style={{
-            background: mapTheme === 'black' ? '#0b0f19' : '#f8fafc',
+            background: mapTheme === 'black' ? '#0b0f19' : '#eef2f6',
             transition: 'background-color 0.3s ease',
             display: 'block',
             userSelect: 'none'
@@ -710,9 +720,9 @@ export default function TravelLog({
                 strokeColor = isSelected ? '#38bdf8' : '#0f172a'; // Vibrant sky blue for selected / deep slate outline
                 hoverColor = isVisited ? '#e78a72' : '#334155'; // Terracotta hover / slate-700 hover
               } else {
-                fillColor = isVisited ? '#E07A5F' : '#e2e8f0'; // Terracotta orange / slate-200
-                strokeColor = isSelected ? '#2563eb' : '#cbd5e1'; // Vibrant blue for selected / slate-300 outline
-                hoverColor = isVisited ? '#e78a72' : '#cbd5e1'; // Terracotta hover / slate-300 hover
+                fillColor = isVisited ? '#E07A5F' : '#ffffff'; // Terracotta orange / crisp white
+                strokeColor = isSelected ? '#0ea5e9' : '#cbd5e1'; // Vibrant blue for selected / slate-300 outline
+                hoverColor = isVisited ? '#e78a72' : '#f1f5f9'; // Terracotta hover / slightly off-white hover
               }
 
               const isHovered = hoveredCountry && country.id && hoveredCountry.id === country.id;
