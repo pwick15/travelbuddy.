@@ -2,16 +2,16 @@ import React, { useRef, useEffect, useState, useMemo } from 'react';
 import Globe from 'react-globe.gl';
 import { ZoomIn, ZoomOut } from 'lucide-react';
 
-export default function GlobeView({ 
-  data = [], 
-  visitedPlaces = [], 
-  viewMode = 'connections', 
+export default function GlobeView({
+  data = [],
+  visitedPlaces = [],
+  viewMode = 'connections',
   placesView = 'cities',
   hoveredId = null,
   selectedPerson = null,
-  onHover = () => {},
-  onClick = () => {},
-  onClusterClick = () => {},
+  onHover = () => { },
+  onClick = () => { },
+  onClusterClick = () => { },
   sidebarOpen = true,
   theme = 'dark'
 }) {
@@ -35,10 +35,10 @@ export default function GlobeView({
   // Sync Camera to Selection (Sidebar -> Globe)
   useEffect(() => {
     if (selectedPerson && globeEl.current) {
-      globeEl.current.pointOfView({ 
-        lat: selectedPerson.lat, 
-        lng: selectedPerson.lng, 
-        altitude: 1.2 
+      globeEl.current.pointOfView({
+        lat: selectedPerson.lat,
+        lng: selectedPerson.lng,
+        altitude: 1.2
       }, 1200);
     }
   }, [selectedPerson]);
@@ -57,7 +57,7 @@ export default function GlobeView({
     const points = [];
     Object.keys(groups).forEach(key => {
       const group = groups[key];
-      
+
       points.push({
         ...group[0],
         clusterSize: group.length,
@@ -95,8 +95,8 @@ export default function GlobeView({
   const visitedIsoCodes = new Set(visitedPlaces.map(c => c.isoA2).filter(Boolean));
 
   return (
-    <div 
-      className="globe-wrapper" 
+    <div
+      className="globe-wrapper"
       onMouseMove={(e) => setMousePos({ x: e.clientX, y: e.clientY })}
       style={{
         marginLeft: sidebarOpen ? '360px' : '80px',
@@ -123,7 +123,7 @@ export default function GlobeView({
 
       <Globe
         ref={globeEl}
-        width={dimensions.width - (sidebarOpen ? 360 : 80)} 
+        width={dimensions.width - (sidebarOpen ? 360 : 80)}
         height={dimensions.height}
         globeImageUrl={theme === 'light' ? "//unpkg.com/three-globe/example/img/earth-day.jpg" : "//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"}
         bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
@@ -139,12 +139,12 @@ export default function GlobeView({
         pointRadius={d => d.isCluster ? 0.45 : 0.35}
         pointColor={d => {
           if (hoveredId === d.id) {
-            return theme === 'light' ? '#D97706' : '#FCD34D';
+            return theme === 'light' ? '#3B82F6' : '#FCD34D';
           }
           if (d.isCluster) {
-            return theme === 'light' ? '#B45309' : '#F59E0B';
+            return theme === 'light' ? '#F97316' : '#F59E0B';
           }
-          return theme === 'light' ? '#E11D48' : '#10B981';
+          return theme === 'light' ? '#214c30ff' : '#10B981';
         }}
         pointLabel={null}
         onPointHover={(d) => onHover(d)}
@@ -156,7 +156,7 @@ export default function GlobeView({
         polygonCapColor={d => visitedIsoCodes.has(d.properties.ISO_A2) ? 'rgba(50, 205, 50, 0.7)' : 'rgba(200, 200, 200, 0.1)'}
         polygonSideColor={() => 'rgba(0, 100, 0, 0.15)'}
         polygonStrokeColor={() => '#111'}
-        
+
         // --- Cities Layer ---
         labelsData={viewMode === 'places' && placesView === 'cities' ? visitedPlaces : []}
         labelLat="lat"

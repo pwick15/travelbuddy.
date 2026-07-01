@@ -525,7 +525,7 @@ export default function TravelLog({
             fontSize: '0.9rem',
             fontWeight: '600',
             color: 'var(--text-main)',
-            marginBottom: '0.75rem',
+            marginBottom: '0.25rem',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center'
@@ -539,9 +539,42 @@ export default function TravelLog({
               fontSize: '0.75rem',
               fontWeight: '700'
             }}>
-              {visitedCountries.length}
+              {visitedCountries.length} / {Object.keys(countryMap).length}
             </span>
           </h4>
+
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '0.5rem',
+            fontSize: '0.75rem',
+            color: 'var(--text-muted)'
+          }}>
+            <span>World Explored</span>
+            <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>
+              {Object.keys(countryMap).length > 0 
+                ? ((visitedCountries.length / Object.keys(countryMap).length) * 100).toFixed(1)
+                : 0}%
+            </span>
+          </div>
+
+          {/* Progress Bar */}
+          <div style={{
+            width: '100%',
+            height: '4px',
+            background: 'var(--divider-color)',
+            borderRadius: '2px',
+            marginBottom: '1rem',
+            overflow: 'hidden'
+          }}>
+            <div style={{
+              height: '100%',
+              background: '#F97316',
+              width: `${Object.keys(countryMap).length > 0 ? (visitedCountries.length / Object.keys(countryMap).length) * 100 : 0}%`,
+              transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)'
+            }} />
+          </div>
 
           {visitedCountries.length > 0 ? (
             <div style={{
