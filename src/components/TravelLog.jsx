@@ -368,9 +368,7 @@ export default function TravelLog({
               </button>
             </div>
         
-        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.4 }}>
-          Log the countries you have travelled to. Search a country below, or click directly on the map.
-        </p>
+
 
         {/* Search Box */}
         <div style={{ position: 'relative' }}>
