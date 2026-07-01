@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, User, ChevronLeft, ChevronRight, Filter, FilterX, MapPin, Briefcase, Bookmark, X, Check, Handshake, Heart, Globe, Plus } from 'lucide-react';
+import { Search, User, Users, ChevronLeft, ChevronRight, Filter, FilterX, MapPin, Briefcase, Bookmark, X, Check, Handshake, Heart, Globe, Plus } from 'lucide-react';
 import ExportButton from './ExportButton';
 
 const CONTINENTS = ['Africa', 'Antarctica', 'Asia', 'Europe', 'North America', 'Oceania', 'South America'];
@@ -120,17 +120,47 @@ export default function Sidebar({
 
 
   return (
-    <div className={`sidebar glass-panel ${!isOpen ? 'collapsed' : ''}`}>
-      <button className="sidebar-toggle" onClick={onToggle}>
-        {isOpen ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
-      </button>
-
-      {isOpen && (
+    <div 
+      className={`sidebar glass-panel ${!isOpen ? 'collapsed' : ''}`}
+      onClick={!isOpen ? onToggle : undefined}
+      style={{ cursor: !isOpen ? 'pointer' : 'default' }}
+      title={!isOpen ? "Show Connections" : undefined}
+    >
+      {!isOpen ? (
+        <Users size={22} color="white" />
+      ) : (
         <>
-          <div className="sidebar-header" style={{ marginBottom: '1rem' }}>
-            <h1 style={{ fontSize: '1.8rem' }}>Connections</h1>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+          <div className="sidebar-header" style={{ marginBottom: '1.25rem', position: 'relative' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h1 style={{ fontSize: '1.6rem', margin: 0 }}>Connections</h1>
+              <button 
+                className="sidebar-toggle-btn" 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggle();
+                }}
+                title="Minimize Panel"
+                style={{
+                  background: 'rgba(255,255,255,0.05)',
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  borderRadius: '50%',
+                  width: '32px',
+                  height: '32px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'white',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.15)'}
+                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
+              >
+                <ChevronLeft size={16} />
+              </button>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.78rem', margin: 0 }}>
                 Showing {people.length} of {allPeople.length} people
               </p>
               {isAnyFilterActive && (

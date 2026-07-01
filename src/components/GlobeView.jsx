@@ -94,7 +94,15 @@ export default function GlobeView({
   const visitedIsoCodes = new Set(visitedPlaces.map(c => c.isoA2).filter(Boolean));
 
   return (
-    <div className="globe-wrapper" onMouseMove={(e) => setMousePos({ x: e.clientX, y: e.clientY })}>
+    <div 
+      className="globe-wrapper" 
+      onMouseMove={(e) => setMousePos({ x: e.clientX, y: e.clientY })}
+      style={{
+        marginLeft: sidebarOpen ? '360px' : '80px',
+        transition: 'margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+        width: `calc(100vw - ${sidebarOpen ? 360 : 80}px)`
+      }}
+    >
       <div className="zoom-controls">
         <button className="btn-icon" onClick={() => handleZoom('in')}><ZoomIn size={20} /></button>
         <button className="btn-icon" onClick={() => handleZoom('out')}><ZoomOut size={20} /></button>
@@ -114,7 +122,7 @@ export default function GlobeView({
 
       <Globe
         ref={globeEl}
-        width={dimensions.width - (sidebarOpen ? 320 : 0)} 
+        width={dimensions.width - (sidebarOpen ? 360 : 80)} 
         height={dimensions.height}
         globeImageUrl="//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
         bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"

@@ -300,19 +300,23 @@ export default function TravelLog({
       overflow: 'hidden'
     }}>
       {/* Sidebar Panel */}
-      <div className="sidebar glass-panel" style={{
-        width: '350px',
-        height: '100%',
+      <div className="sidebar-floating-panel glass-panel" style={{
+        position: 'absolute',
+        top: '1.5rem',
+        left: '1.5rem',
+        bottom: '1.5rem',
+        width: '340px',
         padding: '1.5rem',
         display: 'flex',
         flexDirection: 'column',
         gap: '1.25rem',
-        borderRight: 'var(--glass-border)',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
         zIndex: 10,
-        boxShadow: 'var(--glass-shadow)',
-        borderRadius: '0 16px 16px 0',
-        background: 'var(--glass-bg)',
-        backdropFilter: 'var(--glass-blur)'
+        boxShadow: '0 20px 50px -15px rgba(0, 0, 0, 0.6)',
+        borderRadius: '24px',
+        background: 'rgba(15, 23, 42, 0.7)',
+        backdropFilter: 'blur(20px)',
+        webkitBackdropFilter: 'blur(20px)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <Globe size={24} style={{ color: '#F97316' }} />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, MapPin } from 'lucide-react';
+import { Plus, MapPin, UploadCloud, Users, User } from 'lucide-react';
 import GlobeView from './components/GlobeView';
 import Sidebar from './components/Sidebar';
 import ProfileModal from './components/ProfileModal';
@@ -8,6 +8,7 @@ import AddVisitedPlaceForm from './components/AddVisitedPlaceForm';
 import GroupPicker from './components/GroupPicker';
 import BulkImportModal from './components/BulkImportModal';
 import TravelLog from './components/TravelLog';
+import JsonImportModal from './components/JsonImportModal';
 import initialData from './data/connections-template.json';
 import initialPlaces from './data/visited-template.json';
 import './components/components.css';
@@ -76,6 +77,8 @@ export default function App() {
   const [showModal, setShowModal] = useState(false);
   const [showPlacesModal, setShowPlacesModal] = useState(false);
   const [showBulkImportModal, setShowBulkImportModal] = useState(false);
+  const [showJsonImportModal, setShowJsonImportModal] = useState(false);
+  const [showAddDropdown, setShowAddDropdown] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   
   const [connections, setConnections] = useState(initialData);
@@ -471,6 +474,60 @@ export default function App() {
 
   return (
     <div className="app-container">
+      {/* Centered Control Pill with Mode Toggle & Add Dropdown */}
+      <div className="centered-control-pill">
+        <div className="switcher-tab-container">
+          <button
+            onClick={() => setViewMode('connections')}
+            className={`switch-tab-btn ${viewMode === 'connections' ? 'active' : ''}`}
+          >
+            Connections
+          </button>
+          <button
+            onClick={() => setViewMode('places')}
+            className={`switch-tab-btn ${viewMode === 'places' ? 'active' : ''}`}
+          >
+            Travel Log
+          </button>
+        </div>
+        
+        <div className="add-connection-dropdown-wrapper">
+          <button 
+            className="btn-circle-add" 
+            onClick={() => setShowAddDropdown(!showAddDropdown)}
+            title="Add Connection Options"
+          >
+            <Plus size={20} />
+          </button>
+          
+          {showAddDropdown && (
+            <div className="add-dropdown-menu">
+              <button onClick={() => { setShowAddDropdown(false); setShowModal(true); }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
+                  <User size={14} color="var(--primary)" />
+                  Add Manually
+                </div>
+                <span className="tooltip-badge">Standard single connection form</span>
+              </button>
+              <button onClick={() => { setShowAddDropdown(false); setShowBulkImportModal(true); }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
+                  <Users size={14} color="#10B981" />
+                  AI Note Extraction (Grok)
+                </div>
+                <span className="tooltip-badge">Extract multiple contacts from raw notes or chat logs</span>
+              </button>
+              <button onClick={() => { setShowAddDropdown(false); setShowJsonImportModal(true); }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
+                  <UploadCloud size={14} color="#38BDF8" />
+                  JSON Import
+                </div>
+                <span className="tooltip-badge">Load connections from JSON backup files</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
       {viewMode === 'connections' && (
         <Sidebar 
           people={filteredConnections}
@@ -499,34 +556,6 @@ export default function App() {
             onClusterClick={(people) => setSelectedCluster(people)}
             sidebarOpen={isSidebarOpen}
           />
-
-          <div className="ui-overlay glass-panel" style={{ zIndex: 100, pointerEvents: 'auto' }}>
-            <div style={{ display: 'flex', gap: '1rem', background: 'rgba(0,0,0,0.3)', padding: '6px', borderRadius: '12px' }}>
-              <button
-                onClick={() => setViewMode('connections')}
-                className="btn"
-                style={{ flex: 1, background: 'white', color: 'black' }}
-              >
-                Connections
-              </button>
-              <button
-                onClick={() => setViewMode('places')}
-                className="btn"
-                style={{ flex: 1, background: 'transparent', color: 'white' }}
-              >
-                Travel Log
-              </button>
-            </div>
-          </div>
-
-          <div className="add-button-container" style={{ display: 'flex', gap: '8px' }}>
-            <button className="btn" style={{ background: 'var(--surface)', color: 'white' }} onClick={() => setShowBulkImportModal(true)}>
-               Bulk Import
-            </button>
-            <button className="btn add-btn" onClick={() => setShowModal(true)}>
-               <Plus size={20} /> Add Connection
-            </button>
-          </div>
         </div>
       ) : (
         <div style={{ flex: 1, height: '100%', position: 'relative' }}>
@@ -534,43 +563,6 @@ export default function App() {
             visitedCountries={visitedCountries}
             onToggleVisitedCountry={handleToggleVisitedCountry}
           />
-
-          <div style={{
-            position: 'absolute',
-            top: '1.5rem',
-            left: '370px',
-            zIndex: 100,
-            width: '260px',
-          }} className="glass-panel">
-            <div style={{ display: 'flex', gap: '0.5rem', background: 'rgba(0,0,0,0.3)', padding: '4px', borderRadius: '10px' }}>
-              <button
-                onClick={() => setViewMode('connections')}
-                className="btn"
-                style={{
-                  flex: 1,
-                  background: 'transparent',
-                  color: 'white',
-                  fontSize: '0.85rem',
-                  padding: '6px 12px'
-                }}
-              >
-                Connections
-              </button>
-              <button
-                onClick={() => setViewMode('places')}
-                className="btn"
-                style={{
-                  flex: 1,
-                  background: 'white',
-                  color: 'black',
-                  fontSize: '0.85rem',
-                  padding: '6px 12px'
-                }}
-              >
-                Travel Log
-              </button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -612,6 +604,12 @@ export default function App() {
       {showBulkImportModal && (
         <BulkImportModal
           onClose={() => setShowBulkImportModal(false)}
+          onImportSuccess={handleBulkImportSuccess}
+        />
+      )}
+      {showJsonImportModal && (
+        <JsonImportModal
+          onClose={() => setShowJsonImportModal(false)}
           onImportSuccess={handleBulkImportSuccess}
         />
       )}
