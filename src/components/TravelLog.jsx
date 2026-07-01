@@ -418,7 +418,7 @@ export default function TravelLog({
         </div>
 
         {/* Selected Country Preview Card */}
-        {selectedCountry ? (
+        {selectedCountry && (
           <div style={{
             background: 'rgba(255, 255, 255, 0.03)',
             border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -492,29 +492,13 @@ export default function TravelLog({
               </button>
             )}
           </div>
-        ) : (
-          <div style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: '2px dashed rgba(255, 255, 255, 0.05)',
-            borderRadius: '12px',
-            padding: '2rem',
-            textAlign: 'center',
-            color: 'var(--text-muted)'
-          }}>
-            <MapPin size={32} style={{ opacity: 0.3, marginBottom: '8px' }} />
-            <span style={{ fontSize: '0.85rem' }}>Select a country on the map or search to view details.</span>
-          </div>
         )}
 
         {/* Compiled List of Flags */}
         <div style={{
           display: 'flex',
           flexDirection: 'column',
-          flex: selectedCountry ? 1 : 0,
+          flex: 1,
           minHeight: '180px',
           overflow: 'hidden'
         }}>
@@ -576,8 +560,10 @@ export default function TravelLog({
           {visitedCountries.length > 0 ? (
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(5, 1fr)',
-              gap: '8px',
+              gridTemplateColumns: 'repeat(8, 1fr)',
+              gridAutoRows: 'max-content',
+              alignContent: 'start',
+              gap: '6px',
               overflowY: 'auto',
               paddingRight: '4px',
               flex: 1
@@ -602,7 +588,7 @@ export default function TravelLog({
                       alignItems: 'center',
                       justifyContent: 'center',
                       background: 'var(--input-bg)',
-                      padding: '3px',
+                      padding: '2px',
                       position: 'relative'
                     }}
                     onMouseEnter={(e) => {
