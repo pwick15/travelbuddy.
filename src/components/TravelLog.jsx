@@ -90,13 +90,14 @@ export default function TravelLog({
   
   // Zoom & Pan state for SVG world map
   // Set default zoom and pan to center and fit populated world beautifully
-  const [zoom, setZoom] = useState(1.15);
-  const [pan, setPan] = useState({ x: -120, y: -45 });
+  const [zoom, setZoom] = useState(0.85);
+  const [pan, setPan] = useState({ x: 50, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [mouseDownPos, setMouseDownPos] = useState({ x: 0, y: 0 });
   const [hoveredCountry, setHoveredCountry] = useState(null);
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+  const [isMinimized, setIsMinimized] = useState(false);
 
   const mapSvgRef = useRef(null);
 
@@ -316,24 +317,56 @@ export default function TravelLog({
         position: 'absolute',
         top: '1.5rem',
         left: '1.5rem',
-        bottom: '1.5rem',
-        width: '340px',
-        padding: '1.5rem',
+        bottom: isMinimized ? 'auto' : '1.5rem',
+        width: isMinimized ? '60px' : '340px',
+        height: isMinimized ? '60px' : 'auto',
+        padding: isMinimized ? '0' : '1.5rem',
         display: 'flex',
-        flexDirection: 'column',
-        gap: '1.25rem',
+        flexDirection: isMinimized ? 'row' : 'column',
+        alignItems: isMinimized ? 'center' : 'stretch',
+        justifyContent: isMinimized ? 'center' : 'flex-start',
+        gap: isMinimized ? '0' : '1.25rem',
         border: 'var(--glass-border)',
         zIndex: 10,
         boxShadow: 'var(--panel-shadow)',
-        borderRadius: '24px',
+        borderRadius: isMinimized ? '30px' : '24px',
         background: 'var(--glass-bg)',
         backdropFilter: 'blur(20px)',
-        webkitBackdropFilter: 'blur(20px)'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <Globe size={24} style={{ color: '#F97316' }} />
-          <h2 style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--text-main)', margin: 0 }}>Travel Log</h2>
-        </div>
+        webkitBackdropFilter: 'blur(20px)',
+        cursor: isMinimized ? 'pointer' : 'default',
+        transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+      }}
+      onClick={() => isMinimized && setIsMinimized(false)}
+      >
+        {isMinimized ? (
+          <Globe size={28} style={{ color: '#F97316' }} />
+        ) : (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <Globe size={24} style={{ color: '#F97316' }} />
+                <h2 style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--text-main)', margin: 0 }}>Travel Log</h2>
+              </div>
+              <button 
+                onClick={(e) => { e.stopPropagation(); setIsMinimized(true); }}
+                style={{ 
+                  background: 'transparent', 
+                  border: 'none', 
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '4px',
+                  borderRadius: '50%',
+                  transition: 'background 0.2s ease'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+              >
+                <X size={20} />
+              </button>
+            </div>
         
         <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.4 }}>
           Log the countries you have travelled to. Search a country below, or click directly on the map.
@@ -645,22 +678,13 @@ export default function TravelLog({
               })}
             </div>
           ) : (
-            <div style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '0.8rem',
-              color: 'var(--text-muted)',
-              textAlign: 'center',
-              border: '1px solid rgba(255,255,255,0.03)',
-              borderRadius: '8px',
-              background: 'rgba(0,0,0,0.1)'
-            }}>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', borderRadius: '8px', background: 'rgba(0,0,0,0.1)' }}>
               No countries visited yet
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
 
       {/* Map Area */}
