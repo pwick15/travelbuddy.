@@ -272,6 +272,8 @@ export default function TravelLog({
       if (country) {
         setSelectedCountryCode(country.id);
         setSearchQuery('');
+        // Toggle visited status instantly when clicking on the map
+        onToggleVisitedCountry(country.id);
       } else {
         setSelectedCountryCode(null);
       }
