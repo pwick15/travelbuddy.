@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Search, ZoomIn, ZoomOut, RotateCcw, Check, Sun, Moon, MapPin, Globe } from 'lucide-react';
+import { Search, ZoomIn, ZoomOut, RotateCcw, Check, Sun, Moon, MapPin, Globe, X } from 'lucide-react';
 import worldCountries from '../data/world-countries.json';
 
 // Helper to get native flag emoji from ISO-2 code
@@ -466,36 +466,31 @@ export default function TravelLog({
               </div>
             </div>
 
-            <button
-              onClick={() => handleToggleVisited(selectedCountry.id)}
-              className="btn"
-              style={{
-                width: '100%',
-                background: visitedCountries.includes(selectedCountry.id) ? 'rgba(239, 68, 68, 0.15)' : '#F97316',
-                border: visitedCountries.includes(selectedCountry.id) ? '1px solid rgba(239, 68, 68, 0.4)' : 'none',
-                color: visitedCountries.includes(selectedCountry.id) ? '#EF4444' : '#fff',
-                padding: '10px',
-                fontSize: '0.9rem',
-                fontWeight: '600',
-                cursor: 'pointer',
-                borderRadius: '8px',
-                transition: 'all 0.2s ease',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px'
-              }}
-            >
-              {visitedCountries.includes(selectedCountry.id) ? (
-                <>
-                  <RotateCcw size={16} /> Remove Travel Log
-                </>
-              ) : (
-                <>
-                  <Check size={16} /> Mark as Visited
-                </>
-              )}
-            </button>
+            {!visitedCountries.includes(selectedCountry.id) && (
+              <button 
+                onClick={() => handleToggleVisited(selectedCountry.id)}
+                className="btn-primary"
+                style={{
+                  width: '100%',
+                  marginTop: '1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  background: 'var(--primary)',
+                  color: '#fff',
+                  border: 'none',
+                  padding: '10px',
+                  fontSize: '0.9rem',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  borderRadius: '8px',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <Check size={16} /> Mark as Visited
+              </button>
+            )}
           </div>
         ) : (
           <div style={{
@@ -593,8 +588,8 @@ export default function TravelLog({
                 return (
                   <div
                     key={code}
-                    onClick={() => c && handleSelectCountry(c)}
-                    title={name}
+                    onClick={() => onToggleVisitedCountry(code)}
+                    title={`Remove ${name}`}
                     style={{
                       aspectRatio: '4/3',
                       borderRadius: '4px',
@@ -612,13 +607,17 @@ export default function TravelLog({
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.transform = 'scale(1.1)';
-                      e.currentTarget.style.borderColor = '#F97316';
+                      e.currentTarget.style.borderColor = '#EF4444'; // Red border on hover to indicate removal
+                      const cross = e.currentTarget.querySelector('.remove-cross');
+                      if (cross) cross.style.opacity = '1';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.transform = 'scale(1)';
                       if (selectedCountryCode !== code) {
                         e.currentTarget.style.borderColor = 'var(--divider-color)';
                       }
+                      const cross = e.currentTarget.querySelector('.remove-cross');
+                      if (cross) cross.style.opacity = '0';
                     }}
                   >
                     <img
@@ -633,6 +632,28 @@ export default function TravelLog({
                         }
                       }}
                     />
+                    <div 
+                      className="remove-cross"
+                      style={{
+                        position: 'absolute',
+                        top: '0',
+                        right: '0',
+                        background: '#EF4444',
+                        color: 'white',
+                        borderBottomLeftRadius: '4px',
+                        width: '14px',
+                        height: '14px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: 0,
+                        transition: 'opacity 0.2s ease',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                        zIndex: 10
+                      }}
+                    >
+                      <X size={10} strokeWidth={3} />
+                    </div>
                   </div>
                 );
               })}
