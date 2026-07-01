@@ -1,4 +1,4 @@
-# travelbuddy 🗺️ 
+# travelbuddy. 🗺️ 
 
 travelbuddy is designed to be an on-the-go tool, for keeping track of your global network of personal and professional connections on a beautifully visualised 3D interactive globe through Discord integration. Alongside this, is a feature-rich, simplified 2D Travel Log to record and compile countries you've explored. 
 
