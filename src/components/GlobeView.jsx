@@ -128,6 +128,7 @@ export default function GlobeView({
         globeImageUrl={theme === 'light' ? "//unpkg.com/three-globe/example/img/earth-day.jpg" : "//unpkg.com/three-globe/example/img/earth-blue-marble.jpg"}
         bumpImageUrl="//unpkg.com/three-globe/example/img/earth-topology.png"
         backgroundImageUrl={theme === 'light' ? "" : "//unpkg.com/three-globe/example/img/night-sky.png"}
+        backgroundColor="rgba(0,0,0,0)"
         pointsTransitionDuration={500}
 
         // --- Connections Layer (Points/Bars) ---
@@ -143,7 +144,7 @@ export default function GlobeView({
           if (d.isCluster) {
             return theme === 'light' ? '#B45309' : '#F59E0B';
           }
-          return theme === 'light' ? '#047857' : '#10B981';
+          return theme === 'light' ? '#E11D48' : '#10B981';
         }}
         pointLabel={null}
         onPointHover={(d) => onHover(d)}

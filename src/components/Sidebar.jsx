@@ -141,20 +141,20 @@ export default function Sidebar({
                 }}
                 title="Minimize Panel"
                 style={{
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid rgba(255,255,255,0.1)',
+                  background: 'var(--hover-bg)',
+                  border: '1px solid var(--surface-border)',
                   borderRadius: '50%',
                   width: '32px',
                   height: '32px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'white',
+                  color: 'var(--text-main)',
                   cursor: 'pointer',
                   transition: 'all 0.2s'
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.15)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
+                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--hover-border)'}
+                onMouseLeave={(e) => e.currentTarget.style.background = 'var(--hover-bg)'}
               >
                 <ChevronLeft size={16} />
               </button>
@@ -192,12 +192,12 @@ export default function Sidebar({
               onClick={() => setShowFilterPanel(!showFilterPanel)} 
               title="Toggle Filter Options"
               style={{ 
-                background: showFilterPanel ? 'var(--primary)' : 'rgba(255,255,255,0.05)', 
-                borderColor: showFilterPanel ? 'var(--primary)' : 'rgba(255,255,255,0.1)',
+                background: showFilterPanel ? 'var(--primary)' : 'var(--hover-bg)', 
+                borderColor: showFilterPanel ? 'var(--primary)' : 'var(--hover-border)',
                 width: '40px',
                 height: '40px',
                 borderRadius: '8px',
-                color: isAnyFilterActive ? '#818CF8' : 'white'
+                color: isAnyFilterActive ? 'var(--primary)' : 'var(--text-main)'
               }}
             >
               <Filter size={18} />
@@ -206,7 +206,7 @@ export default function Sidebar({
 
           {/* Expandable Filter Panel */}
           {showFilterPanel && (
-            <div className="glass-panel" style={{ padding: '12px', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', marginBottom: '1rem', background: 'rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: '12px', animation: 'modal-fade-in 0.2s ease', maxHeight: '70vh', overflowY: 'auto' }}>
+            <div className="glass-panel" style={{ padding: '12px', border: '1px solid var(--surface-border)', borderRadius: '12px', marginBottom: '1rem', background: 'var(--filter-panel-bg)', display: 'flex', flexDirection: 'column', gap: '12px', animation: 'modal-fade-in 0.2s ease', maxHeight: '70vh', overflowY: 'auto' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
                 <span style={{ fontSize: '0.8rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>Filters</span>
                 <button onClick={() => setShowFilterPanel(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}><X size={14} /></button>
@@ -333,9 +333,9 @@ export default function Sidebar({
                                 fontSize: '0.6rem', 
                                 padding: '2px 8px', 
                                 borderRadius: '12px', 
-                                background: 'rgba(129, 140, 248, 0.1)', 
-                                color: '#818CF8', 
-                                border: '1px solid rgba(129, 140, 248, 0.2)',
+                                background: 'rgba(79, 70, 229, 0.08)', 
+                                color: 'var(--primary)', 
+                                border: '1px solid rgba(79, 70, 229, 0.15)',
                                 fontWeight: '600',
                                 letterSpacing: '0.02em'
                               }}
