@@ -1,33 +1,17 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import dotenv from 'dotenv';
-import OpenAI from 'openai';
 import { getDb } from './src/db.js';
-
-dotenv.config();
+import { config } from './config/index.js';
+import { cleanConnection } from './src/common/connection.js';
+import { extractPeopleFromText, xai } from './src/common/ai.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
-const CHANNEL_ID = process.env.DISCORD_CHANNEL_ID;
-const XAI_API_KEY = process.env.XAI_API_KEY || process.env.xai_api_key;
+const BOT_TOKEN = config.discord.botToken;
+const CHANNEL_ID = config.discord.channelId;
 
-const xai = XAI_API_KEY ? new OpenAI({ 
-    apiKey: XAI_API_KEY,
-    baseURL: "https://api.x.ai/v1"
-}) : null;
-
-function cleanConnection(c) {
-    const cleaned = { ...c };
-    delete cleaned.__threeObjPoint;
-    delete cleaned.people;
-    delete cleaned.clusterSize;
-    delete cleaned.isCluster;
-    delete cleaned.isClusterMember;
-    return cleaned;
-}
 
 // Geocoder mock logic identical to frontend
 const MOCK_GEOCODE_DB = {
@@ -65,50 +49,6 @@ async function fetchDiscordMessages() {
     return messages;
 }
 
-/**
- * Extract connection info from casual text using xAI Grok
- */
-async function extractWithAI(text) {
-    if (!xai) {
-        console.warn("⚠️ xAI API key missing, skipping AI extraction.");
-        return null;
-    }
-
-    try {
-        const response = await xai.chat.completions.create({
-            model: "grok-4.3",
-            messages: [
-                {
-                    role: "system",
-                    content: `Extract personal connection details from the message. Return ONLY as JSON with keys: 
-                    name, age, career, origin (where from), residence (lives now), hobbies, socials, otherInfo,
-                    coreMemory (the vibe/interaction context),
-                    superpower (their unique skill or how they can help - infer from career/story),
-                    currentChallenge (what they are working through/need help with),
-                    learnt (specific lesson or insight you got from them),
-                    tripContext (the trip or life chapter this belongs to),
-                    notes (any additional context, quirks, funny observations, or details that do not fit into the specific fields. Put all out-of-scope information here),
-                    isPartner, isCollaborator, isCareerHelp.
-                    
-                    - "isPartner": Boolean. Set to true if the person is a potential or current business partner. Otherwise false.
-                    - "isCollaborator": Boolean. Set to true if the person is a potential or current business collaborator/client/work connection. Otherwise false.
-                    - "isCareerHelp": Boolean. Set to true if the person can help career-wise, mentor the user, or connect them with job opportunities. Otherwise false.
-                    
-                    BE INFERENTIAL: If they are a "React pro", their superpower is "React Development". 
-                    If they "taught me about tea", learnt is "Tea culture/ceremony".
-                    Unknown fields should be empty strings (or false for booleans). Keep values concise.`
-                },
-                { role: "user", content: text }
-            ],
-            response_format: { type: "json_object" }
-        });
-
-        return JSON.parse(response.choices[0].message.content);
-    } catch (error) {
-        console.error("AI Extraction failed:", error.message);
-        return null;
-    }
-}
 
 /**
  * Fallback parser for pipe-separated format
@@ -194,70 +134,75 @@ async function syncConnections() {
         }
 
         console.log(`Content: "${msg.content}"`);
-        let extracted = null;
+        let extractedPeople = [];
         
         // Try Pipe format first as it's explicit
         if (msg.content.includes('|')) {
             console.log(`🔍 Try pipe format...`);
-            extracted = parsePipeFormat(msg.content);
+            const singleExtracted = parsePipeFormat(msg.content);
+            if (singleExtracted) {
+                extractedPeople = [singleExtracted];
+            }
         }
 
         // If not pipe or pipe failed, try AI
-        if (!extracted && xai) {
+        if (extractedPeople.length === 0 && xai) {
             console.log(`🤖 Using xAI to extract...`);
-            extracted = await extractWithAI(msg.content);
+            extractedPeople = await extractPeopleFromText(msg.content);
         }
 
-        if (!extracted) {
+        if (extractedPeople.length === 0) {
             console.log(`⚠️ Failed to extract data from: "${msg.content}"`);
             // Last resort: simple name-only extraction if it's just one word
             if (!msg.content.includes(' ')) {
-                extracted = { name: msg.content, age: '', career: '', origin: '', residence: '', hobbies: '', socials: '', otherInfo: '' };
-                console.log(`📝 Fallback to name-only: ${extracted.name}`);
+                extractedPeople = [{ name: msg.content, age: '', career: '', origin: '', residence: '', hobbies: '', socials: '', otherInfo: '' }];
+                console.log(`📝 Fallback to name-only: ${extractedPeople[0].name}`);
             } else {
                 continue;
             }
         }
 
-        console.log(`✅ Extracted: ${extracted.name} | Res: ${extracted.residence} | Origin: ${extracted.origin}`);
+        for (const extracted of extractedPeople) {
+            console.log(`✅ Extracted: ${extracted.name} | Res: ${extracted.residence} | Origin: ${extracted.origin}`);
 
-        const locationForMarker = extracted.residence || extracted.origin;
-        if (!locationForMarker) {
-            console.log(`❌ No location for marker found. Skipping.`);
-            continue;
-        }
-
-        const normalizedLoc = locationForMarker.toLowerCase().split(',')[0].trim();
-        let coords = MOCK_GEOCODE_DB[normalizedLoc];
-
-        if (!coords) {
-            try {
-                await new Promise(r => setTimeout(r, 1000)); // Respect nominatim rate limit
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationForMarker)}`, {
-                    headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
-                });
-                const data = await res.json();
-                if (data && data.length > 0) {
-                    coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-                }
-            } catch (e) {
-                console.error("Geocoding failed for", locationForMarker);
+            const locationForMarker = extracted.residence || extracted.origin;
+            if (!locationForMarker) {
+                console.log(`❌ No location for marker found. Skipping.`);
+                continue;
             }
-            apiHits++;
+
+            const normalizedLoc = locationForMarker.toLowerCase().split(',')[0].trim();
+            let coords = MOCK_GEOCODE_DB[normalizedLoc];
+
+            if (!coords) {
+                try {
+                    await new Promise(r => setTimeout(r, 1000)); // Respect nominatim rate limit
+                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationForMarker)}`, {
+                        headers: { 'User-Agent': 'WorldWideConnectionsApp/1.0' }
+                    });
+                    const data = await res.json();
+                    if (data && data.length > 0) {
+                        coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+                    }
+                } catch (e) {
+                    console.error("Geocoding failed for", locationForMarker);
+                }
+                apiHits++;
+            }
+
+            if (!coords) coords = { lat: 0, lng: 0 };
+
+            const createdAt = msg.timestamp || new Date(Number((BigInt(msg.id) >> 22n) + 1420070400000n)).toISOString();
+            newDiscordConnections.push({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                discordMsgId: msg.id,
+                createdAt,
+                rawExcerpt: msg.content,
+                ...extracted,
+                lat: coords.lat,
+                lng: coords.lng
+            });
         }
-
-        if (!coords) coords = { lat: 0, lng: 0 };
-
-        const createdAt = msg.timestamp || new Date(Number((BigInt(msg.id) >> 22n) + 1420070400000n)).toISOString();
-        newDiscordConnections.push({
-            id: Date.now() + Math.floor(Math.random() * 1000),
-            discordMsgId: msg.id,
-            createdAt,
-            rawExcerpt: msg.content,
-            ...extracted,
-            lat: coords.lat,
-            lng: coords.lng
-        });
     }
 
     const finalConnections = [...manualConnections, ...newDiscordConnections];

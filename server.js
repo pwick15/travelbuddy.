@@ -1,38 +1,16 @@
 import express from 'express';
 import cors from 'cors';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import OpenAI from 'openai';
-import dotenv from 'dotenv';
 import { getDb } from './src/db.js';
-
-dotenv.config();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import { config } from './config/index.js';
+import { cleanConnection } from './src/common/connection.js';
+import { extractPeopleFromText } from './src/common/ai.js';
 
 const app = express();
-const PORT = 3001;
+const PORT = config.port;
 
 app.use(cors());
 app.use(express.json());
 
-const XAI_API_KEY = process.env.XAI_API_KEY || process.env.xai_api_key;
-const xai = XAI_API_KEY ? new OpenAI({ 
-    apiKey: XAI_API_KEY,
-    baseURL: "https://api.x.ai/v1"
-}) : null;
-
-function cleanConnection(c) {
-  const cleaned = { ...c };
-  delete cleaned.__threeObjPoint;
-  delete cleaned.people;
-  delete cleaned.clusterSize;
-  delete cleaned.isCluster;
-  delete cleaned.isClusterMember;
-  return cleaned;
-}
 
 // Ensure DB is initialized before starting
 let db;
@@ -236,46 +214,18 @@ app.post('/api/save-visited-countries', async (req, res) => {
 
 app.post('/api/bulk-extract', async (req, res) => {
   try {
-    if (!xai) {
-      return res.status(500).json({ error: 'xAI API key missing on server.' });
-    }
-
     const { text } = req.body;
     if (!text) {
       return res.status(400).json({ error: 'No text provided.' });
     }
 
     console.log('🤖 Bulk extracting data via xAI...');
-    const response = await xai.chat.completions.create({
-        model: "grok-4.3",
-        messages: [
-            {
-                role: "system",
-                content: `You are a data extractor. The user will provide a block of text containing notes about one or multiple people they met.
-                Extract details for EACH person and return ONLY a JSON object with a single key "people" mapping to an array of objects.
-                Each object must have these keys:
-                name, age, career, origin (where from), residence (lives now), continent, hobbies, socials, otherInfo, coreMemory, superpower, currentChallenge, learnt, tripContext, notes, rawExcerpt, isCareerCollaborator, isLifelongFriend, tags.
-                
-                - "tags": An array of short, descriptive strings representing keywords, interests, or categories for the person (e.g. ["Tech", "Hiking", "Founder"]).
-                - "continent": The continent where the person resides (Africa, Antarctica, Asia, Europe, North America, Oceania, South America).
-                - "notes": Any out-of-scope details, quirks, funny observations, or extra info that doesn't fit the structured fields.
-                - "rawExcerpt": The specific sentence or sentences from the text that pertain to this person.
-                - "isCareerCollaborator": Boolean. Set to true if the person is a current or potential business collaborator, client, or career-related connection. Otherwise false.
-                - "isLifelongFriend": Boolean. Set to true if the person is described as a close, deep, or lifelong friend. Otherwise false.
-                
-                Unknown fields should be empty strings (or false for booleans). Be inferential (e.g. if they "code React", career/superpower is "React Developer").`
-            },
-            { role: "user", content: text }
-        ],
-        response_format: { type: "json_object" }
-    });
-
-    const parsed = JSON.parse(response.choices[0].message.content);
-    if (!parsed.people || !Array.isArray(parsed.people)) {
-      throw new Error("Invalid format returned from AI.");
+    const people = await extractPeopleFromText(text);
+    if (!people || people.length === 0) {
+      return res.status(500).json({ error: 'Failed to extract data via AI or xAI API key is missing.' });
     }
 
-    res.json({ people: parsed.people });
+    res.json({ people });
   } catch (error) {
     console.error('❌ Bulk extraction failed:', error);
     res.status(500).json({ error: 'Failed to extract data via AI.' });
