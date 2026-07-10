@@ -8,8 +8,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "sync": "node sync.js",
-    "server": "node server.js"
+    "sync": "node backend/sync.js",
+    "server": "node backend/server.js"
   },
   "dependencies": {
     "cors": "^2.8.6",

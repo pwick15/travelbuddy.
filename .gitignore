@@ -36,4 +36,4 @@ tutorial*
 archive/
 
 # User data containing personal/travel logs
-src/data/database.sqlite
+backend/data/database.sqlite

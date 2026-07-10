@@ -1,10 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { getDb } from './src/db.js';
-import { config } from './config/index.js';
-import { cleanConnection } from './src/common/connection.js';
-import { extractPeopleFromText, xai } from './src/common/ai.js';
+import { getDb } from './db.js';
+import { config } from '../config/index.js';
+import { cleanConnection } from './common/connection.js';
+import { extractPeopleFromText, xai } from './common/ai.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

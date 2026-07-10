@@ -1,9 +1,9 @@
 import express from 'express';
 import cors from 'cors';
-import { getDb } from './src/db.js';
-import { config } from './config/index.js';
-import { cleanConnection } from './src/common/connection.js';
-import { extractPeopleFromText } from './src/common/ai.js';
+import { getDb } from './db.js';
+import { config } from '../config/index.js';
+import { cleanConnection } from './common/connection.js';
+import { extractPeopleFromText } from './common/ai.js';
 
 const app = express();
 const PORT = config.port;
