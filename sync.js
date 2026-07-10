@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import OpenAI from 'openai';
+import { getDb } from './src/db.js';
 
 dotenv.config();
 
@@ -12,7 +13,6 @@ const __dirname = path.dirname(__filename);
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN;
 const CHANNEL_ID = process.env.DISCORD_CHANNEL_ID;
 const XAI_API_KEY = process.env.XAI_API_KEY || process.env.xai_api_key;
-const CONNECTIONS_FILE = path.join(__dirname, 'src', 'data', 'connections.json');
 
 const xai = XAI_API_KEY ? new OpenAI({ 
     apiKey: XAI_API_KEY,
@@ -142,13 +142,19 @@ function parsePipeFormat(text) {
 
 async function syncConnections() {
     const messages = await fetchDiscordMessages();
+    const db = await getDb();
 
     let existingConnections = [];
     try {
-        const data = fs.readFileSync(CONNECTIONS_FILE, 'utf8');
-        if (data) existingConnections = JSON.parse(data);
+        const rows = await db.all('SELECT * FROM connections');
+        existingConnections = rows.map(r => ({
+            ...r,
+            isLifelongFriend: !!r.isLifelongFriend,
+            isCareerCollaborator: !!r.isCareerCollaborator,
+            tags: r.tags ? JSON.parse(r.tags) : []
+        }));
     } catch (e) {
-        // file doesn't exist or is empty
+        console.error("Failed to read existing connections from DB", e);
     }
 
     const manualConnections = existingConnections.filter(c => !c.discordMsgId).map(c => {
@@ -255,8 +261,35 @@ async function syncConnections() {
     }
 
     const finalConnections = [...manualConnections, ...newDiscordConnections];
-    fs.writeFileSync(CONNECTIONS_FILE, JSON.stringify(finalConnections, null, 2));
-    console.log(`✅ Sync complete: ${finalConnections.length} total connections. Geocoding done: ${apiHits}.`);
+    
+    // Save to SQLite
+    try {
+        await db.exec('BEGIN TRANSACTION');
+        await db.run('DELETE FROM connections');
+        
+        const stmt = await db.prepare(`
+          INSERT INTO connections (
+            id, name, age, origin, residence, socials, career, hobbies, otherInfo,
+            tripContext, superpower, currentChallenge, learnt, coreMemory, lat, lng,
+            createdAt, continent, isLifelongFriend, isCareerCollaborator, tags
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+
+        for (const c of finalConnections) {
+          await stmt.run([
+            c.id, c.name, c.age, c.origin, c.residence, c.socials, c.career, c.hobbies, c.otherInfo,
+            c.tripContext, c.superpower, c.currentChallenge, c.learnt, c.coreMemory, c.lat, c.lng,
+            c.createdAt, c.continent, c.isLifelongFriend ? 1 : 0, c.isCareerCollaborator ? 1 : 0,
+            JSON.stringify(c.tags || [])
+          ]);
+        }
+        await stmt.finalize();
+        await db.exec('COMMIT');
+        console.log(`✅ Sync complete: ${finalConnections.length} total connections saved to SQLite database. Geocoding done: ${apiHits}.`);
+    } catch (dbError) {
+        await db.exec('ROLLBACK');
+        console.error("❌ Failed to save synced connections to SQLite database:", dbError);
+    }
 }
 
 syncConnections().catch(console.error);

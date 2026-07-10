@@ -168,7 +168,7 @@ export default function App() {
         body: JSON.stringify(updatedCountries)
       });
       if (!response.ok) throw new Error('Failed to save to disk');
-      console.log('✅ Changes persisted to visited_countries.json');
+      console.log('✅ Changes persisted to SQLite (visited_countries)');
     } catch (error) {
       console.error('❌ Save visited countries failed:', error);
     }
@@ -333,7 +333,7 @@ export default function App() {
     setVisitedPlaces(updatedPlaces);
     setShowPlacesModal(false);
 
-    // Persist to visited.json
+    // Persist to SQLite
     try {
       const response = await fetch('http://localhost:3001/api/save-visited', {
         method: 'POST',
@@ -341,7 +341,7 @@ export default function App() {
         body: JSON.stringify(updatedPlaces)
       });
       if (!response.ok) throw new Error('Failed to save to disk');
-      console.log('✅ Changes persisted to visited.json');
+      console.log('✅ Changes persisted to SQLite (visited_places)');
     } catch (error) {
       console.error('❌ Save visited failed:', error);
     }
@@ -480,7 +480,7 @@ export default function App() {
         body: JSON.stringify(data)
       });
       if (!response.ok) throw new Error('Failed to save to disk');
-      console.log('✅ Changes persisted to connections.json');
+      console.log('✅ Changes persisted to SQLite (connections)');
     } catch (error) {
       console.error('❌ Save failed:', error);
     }
